@@ -1371,6 +1371,77 @@ Then run the swap test on every pair that meets.
 
 **When it is a poor fit:** the laws aren’t known, everything pushes back on everything at once, sudden breaks and contact decide the outcome, or an answer is needed in a fraction of a second.
 
+## Best practices
+
+These are all our working rules, condensed. An example follows where this document has one. We don’t meet every rule everywhere yet, and “Where it stands today” lists the gaps.
+
+**If you remember only four:** study the craft before the physics, find the hidden symmetry before you optimise, look for the missing cause before you tune, and measure before you claim.
+
+### Model: decide what to solve
+
+| Practice | What to do |
+| --- | --- |
+| **Start with the craft** | Read how skilled people really do it, and what beginners get wrong. Moss gardeners named the causes that keep moss alive. |
+| **Follow the lines** | A form already shows its structure in its lines: grain, contour, fold, flow and growth. Trace them first, and lay the model along them. A coat’s back edge stopped rippling once it was cut to the path it lies on. |
+| **Read growth and making together** | How a thing grows and how a maker shapes it often follow one rule: large forms first, then planes, then detail. Where the two disagree, suspect an input. |
+| **Build from the material** | Set the material, the structure and the forces, and let the shape follow. Never start from the shape you want. |
+| **Write every material in the shared basis** | Say what it does to each pattern by itself, without mixing patterns or adding a private time or length. Bark’s crack width still breaks this rule. |
+| **Give each piece its own material settings** | Direction, layers and the way it gets its shape come before any solver setting. |
+| **Reduce the free parameters** | Derive every value the model can supply. If one still seems free, look for the relation that sets it. A value typed in by hand is a failure. Bark and skin came down to one comparison: stretch at birth plus growth, against the stretch at which it breaks. |
+| **Label every assumption** | Mark each one measured, inferred or guessed. Do the same for an algorithm you borrow, before you use it. |
+| **Work backwards too** | Ask which inputs and forces would produce the result you hope for. A difference from yours is a clue to a wrong input, and never a target to fit. |
+| **Start bland when you look for new physics** | Begin smooth, ask which pattern grows fastest, and treat the starting state and the speed of switching on as inputs. |
+| **Begin pictures with the eye** | Study how human sight handles the problem before changing the renderer. The lily pond began this way. |
+| **Paint nothing** | Use no noise for looks. Every colour and pattern has a measured source or a solved cause. Eleven fixed waves made our waterfall look like a comb. |
+
+### Solve: make it small, then make it fast
+
+| Practice | What to do |
+| --- | --- |
+| **Find the hidden symmetries** | Look for what can change without changing the answer: mirror, shift, turn, scale, order, or one fact written twice. Solve only the part that is left, and use each symmetry as a check. One solver stated a constraint three times and failed. Stated once, it solved in 2.3 seconds. |
+| **Correct a symmetry that almost holds** | If a law fits everywhere but one place, don’t drop it or add a special case. A term is missing, so find it. |
+| **Treat a slow solve as a wrong model** | Look first for an unused symmetry, then for a missing link between parts. Only then tune. |
+| **Solve linked parts together** | Run one side first only if the push-back is measured under 5 %. White water came right once its three parts were solved as one. |
+| **Cut only at a port** | Each direction takes a motion or a force from the far side, never both and never neither. Energy must balance across the cut, and the cut answer must match the whole one. |
+| **Keep one chain for everything that moves** | Anything the chain can work out is an output. Each link added must leave fewer unknowns. An animation is a solved path through time, and its keyframes are samples of it. |
+| **Try it in 2D first** | Say what the flat version can’t show, measure that difference, and use 3D only for it. |
+| **Add to what has settled** | Keep the finished lower layer, build the new one on it, and solve both again only if a check asks for it. |
+| **Write heavy code in a fast language from the start** | Don’t write a slow version to port later. Keep a slow one only as a reference. |
+| **Cache every stage from the first version** | Changing one stage must not rebuild the ones before it. Everything a stage depends on goes into its key. |
+| **Set limits before you run** | Ours are 2 minutes for any job, 30 seconds and 512 MB for a stage, and 1 MB for a stored file. Past a limit, rethink the model. |
+
+### Verify: find out whether it is true
+
+| Practice | What to do |
+| --- | --- |
+| **Compare with reality last** | Photos and measurements check a result and never enter the solve. Growers’ leaf sizes were kept out of the lily build, so their agreement means something. |
+| **Compare through the same view** | Read a photo through the renderer’s own camera and light, and say what that view can’t show. Fitting is the last resort, and needs approval. |
+| **Give every join its own limits** | Say what is checked, where it warns, where it fails, and where each number came from. A failure names the join. |
+| **Test the order** | Run A then B, then B then A. On the isle, 96 of 148 pairs can run in any order. |
+| **Find the cause, and don’t patch** | Reread the craft and check every input against its source first. Then check the material, then the shape, and the solver last. Tuning moved Japan by a point, and the missing Izu arc made its mountains. |
+| **Read a pucker as a message** | A fold, dart or sawtooth means two edges of different length were joined. Measure both before you smooth anything. The eyelid’s pleats came from this. |
+| **Stop when the last join needs a clever fix** | If a nearly finished model needs a patch to close, two parts are probably one, or an input should be an output. |
+| **Never bend a rule silently** | Name the bend, make it possible to switch off, and measure its error. That is how we know one pool is 9 % too bright. |
+| **Probe with one small change** | If everything moves, you have found a global link. If nothing moves, that value doesn’t matter there. |
+| **End every sweep with a finding** | Say what each setting changed, which did nothing, and what that pattern hints at. |
+| **Look at plain outlines before finished pictures** | Shading hides what an outline shows. Give each part a flat colour first, so that parts can be told apart. |
+| **Check the worst spot, and keep an exact reference** | The tracer’s average was within 4 % and hid the bright pool. |
+
+### Organise: keep many parts one system
+
+| Practice | What to do |
+| --- | --- |
+| **Keep one shared model** | Everyone builds on the same current best. A change is proposed with its measurements, replaces it only if it is better overall, and the old one is kept. |
+| **Keep one library of solvers** | A part supplies its unknowns, ports and symmetries. A private copy of a solver is a failure. |
+| **Change the design before the code** | Check each change against the design’s rules. If the design itself must change, change it first and tell everyone affected. |
+| **Name one owner for global questions** | The design, the shared model and the limits have one owner. Everything else is settled by the parts it touches. |
+| **Pass findings along the chain** | What one part learns goes to every part linked to it, in a log that is only added to. New work starts by reading that log. |
+| **Collect the goals first** | Gather the measurements and patterns that define success, and what links them to the model. Use the same ones as the final test. |
+| **Log long runs as they go** | Record progress, the largest error and memory at each step. A run that stalls should say why. |
+| **Know when to stop** | Stop after two rounds with little gain, when the same flaw returns, or after five rounds. Report what each round tried. |
+| **Use blocked time** | Work on the relations, the solvers or the reading until the block clears. |
+| **Write down what you learned** | Record what failed and why, which checks caught it, and the evidence against your own claim. |
+
 ## Limitations
 
 ### It can’t be done fast
