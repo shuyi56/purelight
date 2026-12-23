@@ -1794,7 +1794,28 @@ This is an open direction, and we have questions here, not claims:
 
 ## Conclusion
 
-**Physics is essentially easy to compose, if you let each part speak in one basis and ask how it must commute.**
+**When you let things connect, and force them all to agree, you get something greater than the sum of its parts.**
+
+Both halves of that matter. Parts that never meet can only be added up. Parts that meet without having to agree drift apart, and each tells its own story. Once they have to agree, each one limits what the others can do, and a result appears that is in none of them.
+
+| What connected | What came out that no part contains |
+| --- | --- |
+| Rain and a smooth volcano | A branching network of valleys |
+| Two pieces of crust, with rain and volcanoes | The high mountains of central Japan |
+| Water, sky, ripples and two eyes | A pond that is blue far out and dark at your feet, with reeds that almost vanish |
+| A pond, a meadow and the bees that visit both | Less than half the clover, far from the water, though no law links pond and clover |
+| Grass, shade, fallen blades and caught rain | Ground without moss, which no one of them could clear alone |
+
+Nobody drew any of these. Each appeared when the last connection was made, as the time appears on a watch when the last wheel meshes.
+
+### The consequence: physics is easy to compose
+
+If the whole comes from the agreement, nobody has to build the whole. The valleys, the mountains and the blue water don’t have to be put in. All that is left to do is connect the parts and make them agree, and that takes two things:
+
+- **A common language,** so that two parts can be compared at all. That is the one basis.
+- **A test of agreement,** which says how two parts have to be joined. That is asking how they commute.
+
+**So physics is essentially easy to compose, if you let each part speak in one basis and ask how it must commute.**
 
 One basis means that every part describes itself in the same form, as amounts of its own patterns, and meets the others through the same pair at a port. Two parts commute when their order makes no difference. Once they share a basis, that is a question you can answer by running A then B, then B then A, and comparing.
 
@@ -1808,6 +1829,10 @@ The answer says how to put the parts together:
 
 In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. White water came right once bubbles, surface and bed were written as one layer.
 
-The difficulty is seldom in the joining. It is in finding what each part really says: a missing cause, a number typed in by hand, or a connection nobody had noticed. The lists marked “Evidence against it” above are where that work is still open.
+### What agreement gives you
 
-Crafts are the best place we have found to look for those causes. And once a law is written in the shared form, it can turn out to cover a second material, as bark’s law did for skin.
+Agreement also shows what is missing. When every part has to fit, a gap is much harder to hide. The mountain that wasn’t there led to the Izu arc, and slack skin led to a resting stretch. The hard work is seldom in the joining. It is in finding what each part really says, and crafts are the best place we have found to look.
+
+It reaches across materials too. Bark’s law, once written in the shared form, turned out to speak for skin.
+
+And it is why the system can be handed on. A person, an AI and a craft can each bring a part that the others don’t have. If all of them connect through the same ports and have to agree, what they build together is more than any of them could have made alone.
