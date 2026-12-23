@@ -1,90 +1,165 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Pure Light</title>
-<meta name="claude:search" content="A live 3D view of a small generated island with a waterfall. One hard bed of rock crosses a river, and the fall, its pool, foam, spray and sound follow from the flow. Drag to turn, pinch to zoom, walk under the trees. Sliders change the time of day, time of year, clouds, rain, river and wind.">
+<meta name="claude:search" content="A live 3D view of a small generated island with a waterfall. One hard bed of rock crosses a river, and the fall, its pool, foam, spray and sound follow from the flow. Drag to turn, pinch to zoom, walk under the trees. A dial and sliders change the time of day, time of year, clouds, rain, river and wind.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,GRAD@6..144,400..700,0..100&display=swap">
 <style>
+/* RATIOS. One unit, x: the height of a small letter (.531 em in this face, MEASURED on it), .25 degrees at the eye: a phone at 30 cm, a desk at 60. Reading is fluent from .2 to 2 degrees (Legge and Bigelow 2011, PMC3428264), so nothing here is under .2.
+     stroke 1/5 (weight 500 gives .191; 600 .248), the chosen word 1/3 (700: .305)      letter 1.9, one em      line to line 3, 1.6 em      rim 1.9, one em, no word on it
+     side by side 1.5, .8 em      between groups and to the edge 3, 1.6 em      a thing to touch 6, 3.2 em (7 mm on a phone; a thumb wants 9.2, Parhi 2006: the width makes up for it). The closed glass is smaller than that, 2.5 em, and takes a touch a little outside itself      the clock 2.25 times the dial's small figures, two steps of 1.5
+   NO SEAM. Nothing inside the glass has a box or an edge of its own. The words are a dye in it: at rest the whole layer is multiplied into the picture, so every dot of a letter passes its share of the light that comes through just there; and the glass swells to meet each stroke (ui.js, patch 449) */
+/* One piece of clear, bluish-white glass over a green land. Ink is a deep blue dye in the glass; the only warm colour is the sun on the dial.
+   One measure for everything, --u: the size of the words. It follows the smaller side of the screen (cqmin) and nothing else; glass, corners, rim, gaps and dial are all counted in it (em), and what does not fit beside goes below. So there are no rules for one screen or another.
+   The letters follow it too: their drawing is cut for the size they stand at (the optical size axis, opsz): sturdy, open and wide apart when small, finer when large. Their grade (GRAD: heavier strokes, same width) follows the light in the glass, since light spreads over a dark stroke and thins it. */
+:root{--u:clamp(14px,13px + .4cqmin,16px);--ink:#0f2438;--ink2:#24394c;--lit:#f3f8ff;--glass:#e6f0fbb0;--lift:#ffffff73;--rim:35deg;--grad:40}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#17241a;color:#f4f6ef;font:16px/1.4 "Albert Sans",system-ui,sans-serif;color-scheme:dark}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
-button{font:600 15px/1 "Albert Sans",system-ui,sans-serif;color:inherit;background:#1d2d20;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
-button[aria-pressed=true]{background:#f0c64a;color:#1b1a10}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#views{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px)}
-#panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:min(380px,calc(100% - 24px));background:#142017e8;border-radius:16px;padding:12px 16px 14px}
-#panel header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#panel h1{font-size:18px;margin:0;flex:1}
-#panel header button{background:#2a3f2e;min-width:44px;padding:0 11px}#panel header button[aria-pressed=true]{background:#f0c64a}
-label{display:grid;grid-template-columns:6.2em minmax(0,1fr) 5.4em;gap:10px;align-items:center;font-size:15px;min-height:40px}
-output{order:3;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:40px;margin:0;accent-color:#f0c64a}
-.shut #set,.shut #world,.shut #garden,.shut #tabs{display:none}
-#tabs{display:flex;gap:6px;margin-top:8px}#tabs button{flex:1;background:#2a3f2e}#tabs button[aria-pressed=true]{background:#f0c64a}
-#kind{margin:8px 0 2px}#seaq{margin:0 0 8px;font-size:14px;opacity:.85}#isles-h{font-size:16px;margin:10px 0 6px}#biomes,#isles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#world button{padding:0 6px;font-size:14px;line-height:1.15}#panel{max-height:calc(100% - 24px);overflow-y:auto}#biomes button,#isles button{background:#2a3f2e}#biomes button[aria-pressed=true],#isles button[aria-pressed=true]{background:#f0c64a}
-#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#tools button{background:#2a3f2e;padding:0 4px;font-size:14px;line-height:1.15}#tools button[aria-pressed=true]{background:#f0c64a}#told{margin:10px 0 2px;min-height:2.8em}
-#let{width:100%;margin-top:6px;background:#2a3f2e}#let:disabled{opacity:.45;cursor:default}
-#home{width:100%;margin-top:8px;background:#2a3f2e}#home:disabled{opacity:.45;cursor:default}
-#pad{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:#142017a8;touch-action:none}
-#pad i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#f4f6ef}
-#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#17241a;padding:24px}
-#load p{margin:0;font-size:20px;font-weight:600}
+html,body{height:100%;margin:0;overflow:hidden;background:#dbe7f3;color:var(--ink);font:500 16px/1.6 "Google Sans Flex",system-ui,sans-serif;color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+#ui,#ring{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);container-type:size;pointer-events:none}
+#ui>*,#ring>*{position:absolute;font-size:var(--u);pointer-events:auto;color:var(--ink)}
+.glass,.glass *{font-optical-sizing:auto;font-variation-settings:"GRAD" var(--grad)}
+/* at rest the renderer draws the glass, and this layer is only its dye: what each colour lets through, over white */
+.traced #ui{mix-blend-mode:multiply}.traced .glass{--ink:#273f5f!important;--ink2:#475a74!important;--lit:#fff!important}
 [hidden]{display:none!important}
-#menu,#tip,#close{display:none}
-.touch{position:fixed;inset:0;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.touch button{min-height:48px;touch-action:manipulation;font-size:16px}
-.touch #menu{display:block;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));min-width:88px;min-height:56px;border-radius:28px;background:#142017d9}
-.touch.open #menu{visibility:hidden}.touch #fold{display:none}
-.touch #panel{display:flex;flex-direction:column;gap:12px;right:0;bottom:0;left:0;width:auto;max-height:62%;border-radius:20px 20px 0 0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#142017f2;transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;overscroll-behavior:contain}
-.touch.open #panel{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-.touch #panel header{position:sticky;top:0;z-index:1;background:#142017;margin:0 -16px;padding:18px 16px 8px;flex-wrap:nowrap;touch-action:none}
-.touch #panel header::before{content:"";position:absolute;top:8px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:#f4f6ef80}
-.touch #close{display:block}
-.touch #tabs{margin:0;flex:none}.touch #tabs button{padding:0 4px}
-.touch #views{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;max-width:none}
-.touch #views button,.touch #acts button{background:#2a3f2e;padding:0 6px}.touch #views button[aria-pressed=true],.touch #acts button[aria-pressed=true]{background:#f0c64a}
-.touch #acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-.touch #biomes,.touch #isles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.touch #tools{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:0}.touch #world button,.touch #tools button{font-size:15px}
-.touch #kind{margin:0 0 4px}
-.touch label{grid-template-columns:1fr auto;gap:0 10px;padding-top:6px;font-size:16px}.touch output{order:0}.touch input[type=range]{grid-column:1/-1;height:44px;touch-action:pan-y;-webkit-appearance:none;appearance:none;background:none}
-.touch input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#5b705f}.touch input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:#f0c64a}
-.touch input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#5b705f}.touch input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:#f0c64a}
-.touch #tip{display:flex;align-items:center;gap:10px;position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:#142017e8}.touch #tip p{margin:0}.touch #tip button{background:#f0c64a;color:#1b1a10;flex:none}
-.touch #pad{left:max(28px,env(safe-area-inset-left));bottom:max(32px,env(safe-area-inset-bottom))}.touch #pad::before{content:"";position:absolute;inset:-24px;border-radius:50%}#pad.run i{background:#f0c64a}
-@media(orientation:portrait){.touch.open #pad{visibility:hidden}}
-@media(orientation:landscape){.touch #panel{left:auto;top:0;width:min(400px,58%);max-height:none;border-radius:20px 0 0 20px;transform:translateX(105%);padding-left:16px}.touch #tip{max-width:56%}}
-@media(orientation:landscape) and (max-height:480px){.touch #panel{gap:8px}.touch #panel header{padding-top:14px;padding-bottom:4px}}
-@media(prefers-reduced-motion:reduce){.touch #panel,.touch.open #panel{transition:none}}
+button{position:relative;font:500 1em/1.2 "Google Sans Flex",system-ui,sans-serif;color:inherit;background:none;border:0;border-radius:.8em;min-height:2.7em;padding:0 .8em;cursor:pointer;touch-action:manipulation}
+button:hover{color:var(--ink);text-decoration:underline .1em;text-underline-offset:.3em}
+button[aria-pressed=true]{font-weight:700}
+/* the chosen one: a third heavier in its strokes, with a drop of the same dye before it */
+button[aria-pressed=true]::before{content:"";display:inline-block;width:.4em;height:.4em;margin:0 .3em .14em -.7em;border-radius:50%;background:currentColor}
+button:disabled{opacity:.5;cursor:default;background:none}
+:focus-visible{outline:2px solid #1b5fc4;outline-offset:2px}
+
+/* the glass: what lies behind it, bent at the rim, softened, with the light of the page's own sun along the edge */
+.glass{isolation:isolate}
+.lens{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glass);-webkit-backdrop-filter:blur(9px) saturate(1.35);backdrop-filter:blur(9px) saturate(1.35);box-shadow:inset 0 0 0 .5px #ffffff80,inset 0 0 14px #ffffff59,0 6px 24px #0b1c2c3d}
+.lens::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from calc(var(--rim) - 60deg),#fff0,#fff 60deg,#fff0 120deg 200deg,#ffffffb3 240deg,#fff0 290deg);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* while it moves the element is the glass, so words and glass cannot part */
+.traced .lens{visibility:hidden}
+
+/* one piece of glass is out at a time: the notch or the drawer */
+.out #panel,.open #scenes,.open #tip,.out #tip{visibility:hidden}.open #pad,.out #pad{visibility:hidden}
+
+#panel{left:50%;bottom:.8em;width:10.6em;transform:translateX(-50%);display:flex;flex-direction:column-reverse;border-radius:1.25em;transition:width .34s cubic-bezier(.3,1.15,.4,1)}
+.open #panel{width:min(30em,100cqw - 1.6em)}
+#notch{width:100%;min-height:2.5em;border-radius:1.25em;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:.55em;flex:none}
+#notch h1{font:inherit;margin:0;white-space:nowrap}
+#notch::after{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:2px 0 0 2px;transform:translateY(25%) rotate(45deg);transition:transform .3s}
+#notch::before,#pull::before{content:"";position:absolute;inset:-.8em -.8em -.8em}#pull::before{inset:-.8em -.8em -.8em 0}.open #notch::before,.out #pull::before{display:none}
+.open #notch::after{transform:translateY(-25%) rotate(225deg)}
+#body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.3,1.05,.4,1);visibility:hidden}
+.open #body{grid-template-rows:1fr;visibility:visible}
+#in{overflow:hidden;display:flex;flex-direction:column;opacity:0;transition:opacity .2s;max-height:calc(100cqh - 4.1em)}
+.open #in{opacity:1;transition:opacity .25s .12s}
+#tabs{display:flex;padding:1em 1em .2em;flex:none}#tabs button{flex:1 1 auto;padding:0 .5em}#tabs button::before{position:absolute;left:50%;bottom:0;margin:0 -.2em}
+.pane{padding:.4em 1.6em .7em;-webkit-mask:linear-gradient(#000 calc(100% - 1.1em),#0000);mask:linear-gradient(#000 calc(100% - 1.1em),#0000);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+
+/* time: the dial, and beside it, or under it where there is no room beside, its steps */
+#p-time{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8em 1.6em}
+#dial{width:min(14em,100cqh - 10.6em);aspect-ratio:1;flex:none;touch-action:none;overflow:visible;cursor:grab}#dial:active{cursor:grabbing}
+#dial .w{display:none}#dial text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font:500 12.5px "Google Sans Flex",system-ui,sans-serif}#dial .year{stroke:var(--ink)}#dial text{font-variation-settings:"GRAD" var(--grad),"opsz" calc(12.5*var(--k,1))}#dial #d-t{font-variation-settings:"GRAD" var(--grad),"opsz" calc(28.1*var(--k,1))}#dial #d-d{font-variation-settings:"GRAD" var(--grad),"opsz" calc(15.4*var(--k,1))}
+#dial #d-t{font-size:28.1px;font-variant-numeric:tabular-nums}#dial #d-d{font-size:15.4px}
+#dial .hand:focus-visible{outline:none}#dial .hand:focus-visible .halo{stroke:#1b5fc4;stroke-width:3}
+#steps{flex:1 1 11em;display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:.25em}
+#steps button{padding:0 .2em}#steps div{display:flex;gap:.25em}#steps .wide{grid-column:1/-1}#steps button{flex:1;white-space:nowrap}
+
+/* sliders */
+label{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.9em;gap:.8em;align-items:center;min-height:2.7em}
+output{order:3;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:2.7em;font-size:1em;margin:0;-webkit-appearance:none;appearance:none;background:none;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 45%,#0000)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:20px;margin-top:-8px;border-radius:10px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 45%,#0000)}
+input[type=range]::-moz-range-thumb{width:26px;height:20px;border:0;border-radius:10px;background:var(--ink)}
+
+/* lists of names: as many beside each other as fit */
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.6em,1fr));margin:0 -.8em}
+h2{font-size:1em;font-weight:500;color:var(--ink2);margin:.8em 0 0}h2:first-child{margin-top:0}
+#leaves{order:9}
+#told{margin:.7em 0 .1em;min-height:2.7em}
+#home,#let{width:100%}
+
+/* the drawer of scenes: a tab on the left edge that slides out */
+#scenes{left:0;top:50%;display:flex;align-items:center;transform:translateY(-50%);border-radius:0 1.1em 1.1em 0}
+#pull{width:2.1em;min-height:6.6em;padding:.8em 0;border-radius:inherit;align-self:stretch;flex:none;display:grid;place-items:center}
+#where{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+#list{width:0;overflow:hidden;visibility:hidden;transition:width .34s cubic-bezier(.3,1.1,.4,1),visibility 0s .34s}
+.out #list{width:min(20em,100cqw - 3.4em);visibility:visible;transition:width .34s cubic-bezier(.3,1.1,.4,1)}
+#shelf{width:min(20em,100cqw - 3.4em);height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 .3em 0 1.6em;scrollbar-width:thin}
+.out #shelf{height:auto;max-height:calc(100cqh - 1.6em);padding-top:1em;padding-bottom:1.4em;-webkit-mask:linear-gradient(#0000 .7em,#000 1.6em calc(100% - 1.8em),#0000 calc(100% - .7em));mask:linear-gradient(#0000 .7em,#000 1.6em calc(100% - 1.8em),#0000 calc(100% - .7em))}
+#shelf button{justify-self:stretch;text-align:left}#world p{margin:.5em 0 0;color:var(--ink2)}#seaq:empty{display:none}
+#scenes #world>button{background:none!important;color:inherit!important}
+
+/* when nothing is touched for a while the glass draws back and the land has the screen */
+#pad{transition:opacity .6s}
+.idle:not(.open) #notch{color:transparent}.idle:not(.open) #notch::after{opacity:0}
+.idle:not(.open) #panel{width:6.4em;transition:width .6s}.idle:not(.open) #panel>.lens{inset:auto 0 0;height:.45em;border-radius:.25em}
+.idle:not(.out) #scenes>.lens{inset:auto auto auto 0;top:50%;width:.4em;height:4.4em;transform:translateY(-50%);border-radius:0 .25em .25em 0}.idle:not(.out) #where{opacity:0}
+#notch,#where{transition:opacity .3s,color .3s}.idle #pad{opacity:.25}
+
+/* the ring stands over the notch's line and beside the tab's, so it meets neither on any screen */
+#pad{left:3.4em;bottom:4.6em;width:7.6em;height:7.6em;border-radius:50%;touch-action:none;background:#e6f0fb2e;box-shadow:inset 0 0 0 1px #ffffff8c,inset 0 0 18px #ffffff40}
+#pad::before{content:"";position:absolute;inset:-.6em;border-radius:50%}
+#pad i{position:absolute;left:calc(50% - 1.6em);top:calc(50% - 1.6em);width:3.2em;height:3.2em;border-radius:50%;background:#e9f2fcd9;box-shadow:0 2px 10px #0b1c2c59,inset 0 0 0 1px #fff}#pad.run i{background:#fff}
+#tip{left:50%;top:.8em;transform:translateX(-50%);width:max-content;max-width:min(28em,100cqw - 1.6em);display:flex;align-items:center;gap:.6em;padding:.45em 1.3em;border-radius:1.4em}#tip p{margin:0;line-height:1.4}#tip button{flex:none;font-weight:700;margin-right:-.8em}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#dbe7f3;padding:24px}
+#load p{margin:0;font-size:18px;font-weight:600}
+#lensmap{position:absolute;width:0;height:0}
+@media(pointer:coarse){button:not(#notch),label{min-height:3.2em}} /* a finger is as wide on every screen */
+@media(hover:hover) and (pointer:fine){#pad{display:none}} /* a mouse has the keys beside it; the ring is for thumbs */
+@media(prefers-reduced-motion:reduce){#panel,#body,#in,#list,#pad,#notch::after{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){:root{--glass:#e6f0fbf7}}
 </style></head><body>
-<canvas id="c" tabindex="0" aria-label="3D view of the land. Drag to turn, pinch or scroll to zoom, two fingers to move."></canvas>
-<nav id="views" aria-label="Views"></nav>
-<div id="pad" hidden aria-hidden="true"><i></i></div>
-<section id="panel"><header><h1 id="clock">Pure Light</h1><button id="sound" aria-pressed="false">Sound</button><button id="nighteye" aria-pressed="true">Night eyes</button><button id="play" aria-pressed="false">Run the day</button><button id="fold" aria-expanded="true" aria-controls="set">Hide</button></header>
-<div id="tabs"><button id="t-day" aria-pressed="true">Day</button><button id="t-world" aria-pressed="false">World</button><button id="t-garden" aria-pressed="false">Garden</button></div>
-<div id="set">
-<label for="hour">Time of day<output id="o-hour"></output><input type="range" id="hour" min="0" max="24" step="0.05" value="17"></label>
-<label for="month">Time of year<output id="o-month"></output><input type="range" id="month" min="0" max="364" step="1" value="196"></label>
+<canvas id="c" tabindex="0" aria-label="3D view of the land. Drag to turn, pinch or scroll to zoom, two fingers to move, W A S D to walk."></canvas>
+<div id="ring"><div id="pad" hidden aria-hidden="true"><i></i></div></div>
+<div id="ui">
+<section id="scenes" class="glass" aria-label="Scenes"><span class="lens"></span>
+<div id="list"><div id="shelf">
+<h2>Look from</h2>
+<div id="views" class="names" role="group" aria-label="Views"></div>
+<div id="world">
+<h2>Lands</h2>
+<div id="biomes" class="names"><button data-w="forest">Forest</button><button data-w="wetland">Wetland</button><button data-w="watergarden">Water garden</button><button data-w="grassland">Grassland</button><button data-w="steppe">Steppe</button><button data-w="tundra">Tundra</button><button data-w="tropics">Tropics</button></div>
+<h2 id="isles-h">Isles</h2>
+<div id="isles" class="names" role="group" aria-labelledby="isles-h"><button data-w="isle">Our island</button><button data-w="wetvolcano">Young wet volcano</button><button data-w="dryvolcano">Old dry volcano</button><button data-w="redisle">Low sandstone</button><button data-w="chalkisle">Chalk ridge</button><button data-w="arccoast">Japanese arc coast</button></div>
+<p id="kind"></p><p id="seaq"></p>
+</div></div></div>
+<button id="pull" aria-expanded="false" aria-controls="list"><span id="where">Scenes</span></button>
+</section>
+<div id="tip" class="glass" role="status" hidden><span class="lens"></span><p></p><button id="done">Done</button></div>
+<section id="panel" class="glass" aria-label="Controls"><span class="lens"></span>
+<button id="notch" aria-expanded="false" aria-controls="body"><h1 id="clock">Pure Light</h1></button>
+<div id="body"><div id="in">
+<div id="tabs"><button data-p="p-time">Time</button><button data-p="set">Weather</button><button data-p="garden">Garden</button><button data-p="p-view">Senses</button></div>
+<div id="p-time" class="pane">
+<svg id="dial" viewBox="-108 -108 216 216" role="group" aria-label="Time dial"></svg>
+<div id="steps"><div><button data-s="m">10 min</button><button data-s="h">1 hour</button></div><div><button data-s="d">1 day</button><button data-s="M">1 month</button></div><div class="wide"><button id="back">Back</button><button id="on">Forward</button></div><div class="wide"><button id="play" aria-pressed="false">Run the day</button></div></div>
+<div hidden><input type="range" id="hour" min="0" max="24" step="any" value="17"><output id="o-hour"></output><input type="range" id="month" min="0" max="364" step="1" value="196"><output id="o-month"></output></div>
+</div>
+<div id="set" class="pane">
 <label for="cloud">Damp air<output id="o-cloud"></output><input type="range" id="cloud" min="0" max="100" step="1" value="20"></label>
 <label for="rain">Rising air<output id="o-rain"></output><input type="range" id="rain" min="0" max="20" step="0.5" value="0"></label>
 <label for="river">River<output id="o-river"></output><input type="range" id="river" min="0" max="100" step="1" value="80"></label>
 <label for="wind">Wind<output id="o-wind"></output><input type="range" id="wind" min="0" max="20" step="0.5" value="3"></label>
-<button id="rough" aria-pressed="true">Rough picture first</button>
-</div>
-<div id="world" hidden>
-<p id="kind"></p>
-<p id="seaq"></p>
-<div id="biomes"><button data-w="forest">Forest</button><button data-w="wetland">Wetland</button><button data-w="watergarden">Water garden</button><button data-w="grassland">Grassland</button><button data-w="steppe">Steppe</button><button data-w="tundra">Tundra</button><button data-w="tropics">Tropics</button></div>
-<h2 id="isles-h">Isles</h2>
-<div id="isles" role="group" aria-labelledby="isles-h"><button data-w="isle">Our island</button><button data-w="wetvolcano">Young wet volcano</button><button data-w="dryvolcano">Old dry volcano</button><button data-w="redisle">Low sandstone</button><button data-w="chalkisle">Chalk ridge</button><button data-w="arccoast">Japanese arc coast</button></div>
+<h2>The land's year</h2>
 <label for="wet">Rain a year<output id="o-wet"></output><input type="range" id="wet" min="0.02" max="3.02" step="0.05" value="0.82"></label>
 <label for="warm">Warmth<output id="o-warm"></output><input type="range" id="warm" min="-1.6" max="26.4" step="0.5" value="7.4"></label>
 <button id="home" disabled>Back to its own weather</button>
 </div>
-<div id="garden" hidden>
-<div id="tools"><button data-t="seeds">Seeds</button><button data-t="can">Watering can</button><button data-t="compost">Compost</button><button data-t="shears">Shears</button><button data-t="rake">Rake</button><button data-t="dig">Dig</button><button data-t="heap">Heap</button><button data-t="stone">Stone</button></div>
+<div id="garden" class="pane">
+<div id="tools" class="names"><button data-t="seeds">Seeds</button><button data-t="can">Watering can</button><button data-t="compost">Compost</button><button data-t="shears">Shears</button><button data-t="rake">Rake</button><button data-t="dig">Dig</button><button data-t="heap">Heap</button><button data-t="stone">Stone</button></div>
 <p id="told" aria-live="polite">Pick a tool, then tap the garden.</p>
 <button id="let" disabled>Let it all return</button>
-</div></section>
+</div>
+<div id="p-view" class="pane">
+<div id="senses" class="names"><button id="sound" aria-pressed="false">Sound</button><button id="nighteye" aria-pressed="true">Night eyes</button><button id="rough" aria-pressed="true">Rough picture first</button></div>
+</div>
+</div></div>
+<div hidden><button id="t-day"></button><button id="t-world"></button><button id="t-garden"></button><button id="fold"></button></div>
+</section>
+</div>
+<svg id="lensmap" aria-hidden="true"></svg>
 <div id="load"><p id="msg">Growing the forest</p></div>
 <script src="ui.js"></script>
 <script src="world.js"></script>

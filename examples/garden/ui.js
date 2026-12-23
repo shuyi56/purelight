@@ -1,37 +1,87 @@
 'use strict';
-// The controls under a finger. On a touch screen, or in a narrow window, the land fills the screen: one button opens a sheet that holds every control, from the bottom on an upright screen and from the right on a wide one.
-// Only the places of things change here; view.js still does what each control does, found by its id.
+// The controls: two pieces of clear glass. The notch at the bottom says the time and the weather of this scene and opens into its dial, weather, garden and senses; the tab on the left names the land and slides out into the scenes. Left alone they draw back to two thin bars.
+// Only the places of things and the time dial are made here; view.js still does what each control does, found by its id.
 {
-const $=i=>document.getElementById(i),el=(tag,id,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e},body=document.body,panel=$('panel'),head=panel.querySelector('header'),views=$('views'),pad=$('pad');
-const small=matchMedia('(pointer:coarse),(max-width:700px)'),menu=el('button','menu','Menu'),close=el('button','close','Close'),tab=el('button','t-views','Views'),row=el('div','acts'),tip=el('div','tip'),said=el('p'),done=el('button','','Done'),ACTS=['play','sound','nighteye'];
-menu.setAttribute('aria-controls','panel');tip.setAttribute('role','status');tip.hidden=true;tip.append(said,done);body.append(menu,tip);
-const open=on=>{body.classList.toggle('open',on);menu.setAttribute('aria-expanded',on);if(on){hint('');close.focus({preventScroll:true})}},touch=()=>body.classList.contains('touch');
-menu.onclick=()=>open(true);close.onclick=()=>open(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&touch())open(false)});
+const $=i=>document.getElementById(i),body=document.body,panel=$('panel'),notch=$('notch'),tip=$('tip'),said=tip.querySelector('p'),done=$('done'),cv=$('c'),PANES=['p-time','set','garden','p-view'],pull=$('pull'),tabs=[...$('tabs').children];
+const slide=on=>{if(on)open(false);body.classList.toggle('out',on);pull.setAttribute('aria-expanded',on);if(on)hint('');else if($('list').contains(document.activeElement))cv.focus({preventScroll:true})},open=on=>{if(on)slide(false);body.classList.toggle('open',on);notch.setAttribute('aria-expanded',on);if(on){hint('');face()}else if(panel.contains(document.activeElement))cv.focus({preventScroll:true})},isOpen=()=>body.classList.contains('open');
+notch.onclick=()=>open(!isOpen());addEventListener('keydown',e=>{if(e.key==='Escape'){open(false);slide(false)}});pull.onclick=()=>slide(!body.classList.contains('out'));
+let pane='';const page=p=>{if(p===pane)return;if(pane==='garden'){$('t-day').onclick?.();$('world').hidden=false}pane=p;for(const q of PANES)$(q).hidden=q!==p;for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.p===p);if(p==='p-time')face()};
+$('tabs').onclick=e=>{const p=e.target.dataset?.p;if(p)page(p)};page('p-time');
+$('views').addEventListener('click',e=>{if($('scenes').offsetWidth>body.clientWidth/2&&e.target.closest('button')&&e.target.id!=='leaves')slide(false)});
+// the tab carries the land's name
+const named=()=>{const b=document.querySelector('#world [data-w][aria-pressed=true]');if(b)$('where').textContent=b.textContent};new MutationObserver(named).observe($('world'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});named();
+// untouched for six seconds: the glass draws back. A finger, the mouse or the keyboard's focus brings it out again; walking by the keys does not
+let quiet=0;const wake=()=>{body.classList.remove('idle');clearTimeout(quiet);quiet=setTimeout(()=>{if(!isOpen()&&!body.classList.contains('out')&&tip.hidden&&!load_())body.classList.add('idle');else wake()},6000)},load_=()=>!$('load').hidden;for(const t of['pointermove','pointerdown','focusin'])addEventListener(t,wake,{passive:true});wake();
 
-// views get a tab of their own
-const SETS=['set','world','garden'],TABS=['t-day','t-world','t-garden'],toViews=()=>{$('t-day').click();for(const s of SETS)$(s).hidden=true;for(const t of TABS)$(t).setAttribute('aria-pressed',false);tab.setAttribute('aria-pressed',true);views.hidden=false;panel.scrollTop=0};
-tab.onclick=toViews;$('tabs').addEventListener('click',e=>{if(touch()&&TABS.includes(e.target.id)&&e.isTrusted){views.hidden=true;tab.setAttribute('aria-pressed',false);panel.scrollTop=0}});
-views.addEventListener('click',e=>{if(touch()&&e.target.closest('button')&&e.target.id!=='leaves')open(false)});
-
-// a tool in the hand: the sheet goes, and what the tool does and did is said at the top
-let hold=0;const tool=()=>document.querySelector('#tools button[aria-pressed=true]'),hint=(t,ms)=>{clearTimeout(hold);said.textContent=t;tip.hidden=!t;done.hidden=!tool();if(t&&ms)hold=setTimeout(()=>{if(!tool())tip.hidden=true},ms)};
-$('tools').addEventListener('click',()=>{if(!touch())return;const t=tool();if(t){open(false);hint(t.textContent+'. '+$('told').textContent)}else hint('')});
-new MutationObserver(()=>{if(touch()&&tool())hint(tool().textContent+'. '+$('told').textContent)}).observe($('told'),{childList:true,characterData:true,subtree:true});
-done.onclick=()=>{tool()?.click();hint('')};
+// a tool in the hand: the notch closes, and what the tool does and did is said over it
+let hold=0;function hint(t,ms){clearTimeout(hold);said.textContent=t;tip.hidden=!t;done.hidden=!tool();if(t&&ms)hold=setTimeout(()=>{if(!tool())tip.hidden=true},ms)}
+function tool(){return document.querySelector('#tools button[aria-pressed=true]')}
+const say=()=>{const t=tool();if(t)hint(t.textContent+'. '+$('told').textContent)};
+$('tools').addEventListener('click',()=>{if(tool()){open(false);say()}else hint('')});new MutationObserver(say).observe($('told'),{childList:true,characterData:true,subtree:true});done.onclick=()=>{tool()?.click();hint('')};
 // once the land is there, how to walk
-const load=$('load');new MutationObserver(()=>{if(load.hidden&&touch()&&!pad.hidden)hint('Left thumb walks, farther out runs. Drag anywhere else to look.',12000)}).observe(load,{attributes:true,attributeFilter:['hidden']});
-pad.addEventListener('pointerdown',()=>{if(!tool())hint('')});
-
-// the sheet follows a finger down (or right, on a wide screen) and closes past 70 dots
-{let at=null;const wide=()=>innerWidth>innerHeight,by=e=>Math.max(0,wide()?e.clientX-at[0]:e.clientY-at[1]);head.addEventListener('pointerdown',e=>{if(touch()&&!e.target.closest('button')){at=[e.clientX,e.clientY];head.setPointerCapture(e.pointerId)}});
- head.addEventListener('pointermove',e=>{if(at){panel.style.transition='none';panel.style.transform=wide()?`translateX(${by(e)}px)`:`translateY(${by(e)}px)`}});for(const t of['pointerup','pointercancel'])head.addEventListener(t,e=>{if(!at)return;const d=by(e);at=null;panel.style.transition=panel.style.transform='';if(d>70)open(false)})}
-
+const load=$('load'),thumb=matchMedia('(pointer:coarse)').matches;new MutationObserver(()=>{if(load.hidden&&!hint.ran){hint.ran=true;if(document.activeElement===body)cv.focus({preventScroll:true});setTimeout(()=>{if(self.LIVE?.V.walk&&!isOpen())hint(thumb?'The ring walks, farther out runs. Drag anywhere else to look.':'Drag to look. W A S D walks, Shift runs.',8000)},600)}}).observe(load,{attributes:true,attributeFilter:['hidden']});
+// the walking keys work wherever the focus is
+addEventListener('keydown',e=>{if(e.target!==cv&&/^([wasd]|shift)$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cv.dispatchEvent(new KeyboardEvent('keydown',{key:e.key}))});
+$('pad').addEventListener('pointerdown',()=>{if(!tool())hint('')});
 // no page zoom or scroll under the fingers (Safari sends its own pinch events)
 for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchmove',e=>{if(touch()&&!panel.contains(e.target))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!panel.contains(e.target)&&!$('scenes').contains(e.target))e.preventDefault()},{passive:false});
 
-const nav=views.nextSibling,place=()=>{const on=small.matches;if(on===touch()&&place.ran)return;place.ran=true;body.classList.toggle('touch',on);open(false);
- if(on){head.append(close);row.append(...ACTS.map($));$('set').prepend(row);$('tabs').prepend(tab);panel.insertBefore(views,$('set'));panel.classList.remove('shut');for(const s of SETS)$(s).hidden=true;for(const t of TABS)$(t).setAttribute('aria-pressed',false);tab.setAttribute('aria-pressed',true);views.hidden=false}
- else if(row.isConnected){for(const i of['sound','nighteye','play'])head.insertBefore($(i),$('fold'));row.remove();close.remove();tab.remove();body.insertBefore(views,nav);views.hidden=false;$('t-day').onclick?.();$('set').hidden=false;$('t-day').setAttribute('aria-pressed',true);hint('')}};
-place();small.addEventListener('change',place);
+// ---------- the time dial: the outer ring is the day, noon on top, coloured by where the sun stands that day; the inner ring is the year. Both turn in steps, and midnight carries over into the next day ----------
+const dial=$('dial'),hour=$('hour'),month=$('month'),NS='http://www.w3.org/2000/svg',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],START=[0,31,59,90,120,151,181,212,243,273,304,334],mod=(a,n)=>((a%n)+n)%n;
+const el=(n,a,to)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(to||dial).append(e);return e},at=(r,t)=>[r*Math.sin(t),-r*Math.cos(t)],arc=(r,a,b)=>{const p=at(r,a),q=at(r,b);return`M${p}A${r} ${r} 0 0 1 ${q}`},HA=h=>(h-12)/24*2*Math.PI,DA=d=>d/365*2*Math.PI;
+const sky=[];for(let i=0;i<96;i++)sky.push(el('path',{d:arc(92,HA(i/4),HA(i/4+.27)),fill:'none','stroke-width':16}));
+for(let h=0;h<24;h+=6){const[x,y]=at(92,HA(h));el('text',{x,y,'pointer-events':'none',class:'hh','data-h':h}).textContent=h}
+for(let m=0;m<12;m++){const[x,y]=at(66,DA(START[m]+15));el('text',{x,y,'pointer-events':'none'}).textContent=MON[m][0]}
+const hand=(r,n,label,max)=>{const g=el('g',{class:'hand',tabindex:0,role:'slider','aria-label':label,'aria-valuemin':0,'aria-valuemax':max});el('circle',{r:n==='sun'?11:9.5,fill:n==='sun'?'#ffd970':'none',stroke:n==='sun'?'none':'#273f5f',class:n==='sun'?'halo':'halo year','stroke-width':2},g);g.body=g.firstChild;return g};
+const sun=hand(92,'sun','Time of day',24),moon=hand(66,'day','Time of year',364),letter=el('text',{'pointer-events':'none'},moon),dt=el('text',{id:'d-t',y:-7}),dd=el('text',{id:'d-d',y:17});
+new ResizeObserver(()=>dial.style.setProperty('--k',(dial.clientWidth/216||1).toFixed(3))).observe(dial); // how large the dial's words really stand
+let step='h',drawn='';const pick=s=>{step=s;for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s===s)};$('steps').addEventListener('click',e=>{if(e.target.dataset?.s)pick(e.target.dataset.s)});pick('h');
+const date=d=>{let m=11;while(START[m]>d)m--;return[m,d-START[m]+1]},send=()=>{for(const e of[hour,month])e.dispatchEvent(new Event('input',{bubbles:true}));face()};
+function face(){if(!isOpen()||pane!=='p-time')return;const h=mod(+hour.value,24),d=+month.value,key=h.toFixed(3)+' '+d;if(key===drawn)return;const day=drawn.split(' ')[1]!==''+d||!sky.lit;drawn=key;const[m,n]=date(d),M=Math.round(h*60)%1440;
+ dt.textContent=String(M/60|0).padStart(2,'0')+':'+String(M%60).padStart(2,'0');dd.textContent=n+' '+MON[m];let[x,y]=at(92,HA(h));sun.setAttribute('transform',`translate(${x} ${y})`);[x,y]=at(66,DA(d));moon.setAttribute('transform',`translate(${x} ${y})`);letter.textContent=MON[m][0];
+ sun.setAttribute('aria-valuenow',h.toFixed(2));sun.setAttribute('aria-valuetext',dt.textContent);moon.setAttribute('aria-valuenow',d);moon.setAttribute('aria-valuetext',dd.textContent);
+ const S=self.LIVE?.sunAt;if(day&&S){sky.lit=true;const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),N=[74,96,140],T=[236,160,118],D=[176,214,250];sky.forEach((p,i)=>{const z=S((i+.5)/4,d)[2],c=z<-.2?N:z<0?mix(N,T,1+z/.2):z<.22?mix(T,D,z/.22):D;p.setAttribute('stroke',`rgb(${c})`)});for(const t of dial.querySelectorAll('.hh'))t.style.fill=S(+t.dataset.h,d)[2]<-.08?'#fff':''}}
+// whole steps from where the time is: 09:07 goes to 10:00, not to 10:07
+const turn=(s,k)=>{let h=mod(+hour.value,24),d=+month.value;if(s==='m'||s==='h'){const q=s==='m'?6:1,v=k>0?Math.floor(h*q+1e-6)+k:Math.ceil(h*q-1e-6)+k,t=v/q;d+=Math.floor(t/24);h=mod(t,24)}else if(s==='d')d+=k;else{const[m,n]=date(d),w=mod(m+k,12);d=START[w]+Math.min(n,[31,28,31,30,31,30,31,31,30,31,30,31][w])-1}hour.value=h;month.value=mod(d,365);send()};
+$('back').onclick=()=>turn(step,-1);$('on').onclick=()=>turn(step,1);
+{let ring='',last=0;const ang=e=>{const r=dial.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return[mod(Math.atan2(x,-y),2*Math.PI)/2/Math.PI,Math.hypot(x,y)*216/r.width]};
+ const set=e=>{const[a]=ang(e);if(ring==='day'){const q=step==='m'?6:1,t=mod(Math.round((a*24+12)*q)/q,24),o=mod(+hour.value,24);let d=+month.value;if(o-t>12)d++;else if(t-o>12)d--;if(t===o)return;hour.value=t;month.value=mod(d,365)}else{let d=Math.round(a*365)%365;if(step==='M'){const[m,n]=date(d);d=n>15&&m<11?START[m+1]:START[m]}if(d===+month.value)return;month.value=d}send()};
+ dial.addEventListener('pointerdown',e=>{const[,r]=ang(e);if(r<54||r>112)return;ring=r>79?'day':'year';dial.setPointerCapture(e.pointerId);set(e);e.preventDefault()});dial.addEventListener('pointermove',e=>{if(ring)set(e)});for(const t of['pointerup','pointercancel'])dial.addEventListener(t,()=>ring='');
+ dial.addEventListener('wheel',e=>{e.preventDefault();last+=e.deltaY;if(Math.abs(last)>=60){turn(step,last>0?1:-1);last=0}},{passive:false})}
+for(const[g,a,b]of[[sun,'m','h'],[moon,'d','M']])g.addEventListener('keydown',e=>{const k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:2,PageDown:-2}[e.key];if(!k)return;e.preventDefault();turn(Math.abs(k)>1||(g===sun?step==='h':step==='M')?b:a,Math.sign(k))});
+setInterval(face,100); // while the day runs by itself
+
+// ---------- the glass. Its edge is a quarter round 11 dots wide on a slab 20 thick, of glass (n = 1.5): a line of sight that meets the slope bends inwards (Snell), so the land is squeezed along the rim. Chrome alone bends what lies behind a page's element; elsewhere the glass is only soft ----------
+const bends=!!(self.chrome||navigator.userAgentData);let ids=0;
+const lens=box=>{const g=box.querySelector('.lens'),id='lens'+ids++;let t=0;const make=()=>{const w=Math.round(g.offsetWidth),h=Math.round(g.offsetHeight);if(w<30||h<20)return;const W=w>>1,H=h>>1,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),I=x.createImageData(W,H),r=Math.min(parseFloat(getComputedStyle(g).borderTopRightRadius)||0,h/2),B=11,TH=20,MAX=24;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){let px=(i+.5)*w/W-w/2;const flat=box.id==='scenes'&&px<0,py=(j+.5)*h/H-h/2,qx=Math.abs(px)-w/2+r,qy=Math.abs(py)-h/2+r,ax=Math.max(qx,0),ay=Math.max(qy,0),l=Math.hypot(ax,ay),d=flat?h/2-Math.abs(py):r-l-Math.min(Math.max(qx,qy),0);let nx=0,ny=0,o=0;if(d<B){const u=Math.min(.96,Math.max(0,1-d/B)),s=u,ti=Math.asin(s),tt=Math.asin(s/1.5);o=Math.min(MAX,TH*Math.tan(ti-tt)*1.6);if(flat){ny=1}else if(l>0){nx=ax/l;ny=ay/l}else if(qx>qy)nx=1;else ny=1;nx*=Math.sign(px);ny*=Math.sign(py)}
+  const k=(j*W+i)*4;I.data[k]=127.5-nx*o/MAX*127.5;I.data[k+1]=127.5-ny*o/MAX*127.5;I.data[k+2]=127;I.data[k+3]=255}
+ x.putImageData(I,0,0);const u=c.toDataURL();let f=$(id);if(!f){f=el('filter',{id,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'},$('lensmap'));f.im=el('feImage',{x:0,y:0,preserveAspectRatio:'none',result:'m'},f);el('feDisplacementMap',{in:'SourceGraphic',in2:'m',scale:2*MAX,xChannelSelector:'R',yChannelSelector:'G'},f)}
+ for(const e of[f,f.im]){e.setAttribute('width',w);e.setAttribute('height',h)}f.setAttribute('x',0);f.setAttribute('y',0);f.im.setAttribute('href',u);g.style.backdropFilter=`blur(5px) url(#${id}) saturate(1.35)`};
+ new ResizeObserver(()=>{g.style.backdropFilter='';clearTimeout(t);t=setTimeout(make,90)}).observe(g)};
+if(bends)for(const b of[panel,tip,$('scenes')])lens(b);
+// where the glass stands now, for the renderer: left, top, width, height, corner, square on the left, width of the rim, whose it is. A bigger piece is thicker, up to one word's height
+self.PANES=()=>{const o=[],c=cv.getBoundingClientRect();for(const b of[panel,$('scenes'),tip]){const z=getComputedStyle(b);if(b.hidden||z.visibility==='hidden')continue;const g=b.querySelector('.lens'),q=g.getBoundingClientRect(),m=Math.min(q.width,q.height);if(m>2)o.push([q.x-c.x,q.y-c.y,q.width,q.height,Math.min(parseFloat(getComputedStyle(g).borderTopRightRadius)||0,m/2),b.id==='scenes',Math.min(parseFloat(z.fontSize),.18*m),b.id])}return o};
+// the words are a dye in the glass: they pass a fixed share of whatever light comes through it, less of the red than of the blue, so they lighten by day, dim at night and warm at sunset with it. v: the light the renderer drew there, linear. The share is GUESSED; the contrast is held at 4.5 to 1 or more (WCAG 2.2)
+const LUM=[.2126,.7152,.0722],lum=c=>c.reduce((a,v,i)=>a+v*LUM[i],0),hex=c=>`rgb(${c.map(v=>Math.round(255*Math.max(0,Math.min(1,v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055))))})`,seen={};
+self.INK=(id,v)=>{const b=$(id);if(!v){for(const n of['--ink','--ink2','--lit','--grad'])b.style.removeProperty(n);delete seen[id];return}const g=seen[id]=seen[id]?seen[id].map((a,i)=>a+(v[i]-a)*.4):v,Y=Math.max(.02,lum(g)),most=(Y+.05)/5-.05;let ink=g.map((a,i)=>a*[.02,.05,.115][i]*(a/Y)**.6);const y=lum(ink);if(y>most)ink=ink.map(a=>a*Math.max(0,most)/y);
+ b.style.setProperty('--grad',Math.round(100*Math.max(0,Math.min(1,(Y-.3)/.6)))); // GUESSED: none on glass of .3, all of it on white
+ b.style.setProperty('--ink',hex(ink));b.style.setProperty('--ink2',hex(ink.map((a,i)=>a+g[i]*.03)));b.style.setProperty('--lit',hex(g.map(a=>.75+.25*a/Math.max(...g))))};
+// ---------- the swell. The pane's height is a harmonic field: 1 on every stroke of every letter, 0 at the glass's own outline, and in between the mean of its neighbours (Laplace), so glass runs from stroke to stroke and out to the edge without an edge anywhere. It has no size of its own.
+// The letters are read from where the page has set them. Solved from coarse to fine on dots of the page, only when words or places change; kept as slope (x, y), height and stroke for the renderer (patch 449) ----------
+{const c=document.createElement('canvas'),X=c.getContext('2d',{willReadFrequently:true}),out={v:0,w:0,h:0,d:null,ms:0};let key='',when=0;
+const words=(b,ox,oy)=>{const T=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),R=document.createRange();for(let n;n=T.nextNode();){const e=n.parentElement,z=getComputedStyle(e);if(!n.data.trim()||z.visibility==='hidden'||!e.getClientRects().length)continue;const box=e.closest('.pane,#shelf')?.getBoundingClientRect();X.save();if(box){X.beginPath();X.rect(box.x-ox,box.y-oy,box.width,box.height);X.clip()}
+  if(e.ownerSVGElement){const q=e.getBoundingClientRect(),k=+dial.style.getPropertyValue('--k')||1;X.font=`${z.fontWeight} ${parseFloat(z.fontSize)*k}px ${z.fontFamily}`;X.textAlign='center';X.textBaseline='middle';X.fillText(n.data,q.x+q.width/2-ox,q.y+q.height/2-oy)}
+  else{X.font=`${z.fontWeight} ${z.fontSize} ${z.fontFamily}`;X.textAlign='left';X.textBaseline='alphabetic';const up=z.writingMode!=='horizontal-tb',A=X.measureText('x').fontBoundingBoxAscent;for(const m of n.data.matchAll(/\S+/g)){R.setStart(n,m.index);R.setEnd(n,m.index+m[0].length);const q=R.getClientRects()[0];if(!q)continue;X.save();if(up){X.translate(q.x-ox+A,q.bottom-oy);X.rotate(-Math.PI/2)}else X.translate(q.x-ox,q.y-oy+A);X.fillText(m[0],0,0);X.restore()}}
+  X.restore()}};
+const solve=(a,w,h,R,flat)=>{ // a: how much of each dot is stroke, R: radius of the corners
+ const L=[{a,w,h,R}];while(L.at(-1).w>12&&L.at(-1).h>12){const q=L.at(-1),W=q.w>>1,H=q.h>>1,b=new Float32Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=2*j*q.w+2*i;b[j*W+i]=Math.max(q.a[k],q.a[k+1],q.a[k+q.w],q.a[k+q.w+1])}L.push({a:b,w:W,h:H,R:q.R/2})}
+ let u=null;for(let l=L.length-1;l>=0;l--){const{a,w,h,R}=L[l],v=new Float32Array(w*h),y0=1,y1=h-1,cut=Array.from({length:h},(_,j)=>{const e=Math.max(0,R-Math.min(j+.5,h-j-.5));return Math.max(1,Math.ceil(R-Math.sqrt(Math.max(0,R*R-e*e))))});if(u){const p=L[l+1];for(let j=y0;j<y1;j++)for(let i=flat?1:cut[j],x1=w-cut[j];i<x1;i++)v[j*w+i]=u[Math.min(p.h-1,j>>1)*p.w+Math.min(p.w-1,i>>1)]}
+  for(let s=u?5:40;s--;)for(let j=y0;j<y1;j++)for(let i=flat?1:cut[j],x1=w-cut[j],k=j*w+i;i<x1;i++,k++){const e=a[k];v[k]=e+(1-e)*.25*(v[k-1]+v[k+1]+v[k-w]+v[k+w])}u=v}return u};
+self.SWELL=()=>{const now=performance.now();if(now-when<250)return out;when=now;const G=self.PANES(),r=cv.getBoundingClientRect(),W=Math.round(r.width),H=Math.round(r.height),k=W+' '+H+G.map(g=>{const b=$(g[7]);return[g[0]|0,g[1]|0,g[2]|0,g[3]|0,b.innerText,b.querySelector('.pane:not([hidden]),#shelf')?.scrollTop,[...b.querySelectorAll('[aria-pressed=true]')].map(e=>e.textContent)]}).join()+document.fonts.status+(body.classList.contains('idle'));if(k===key)return out;key=k;const D=out.d&&out.w===W&&out.h===H?out.d.fill(128):new Uint8Array(W*H*4).fill(128);for(let i=2;i<D.length;i+=4)D[i]=D[i+1]=0;
+ if(!body.classList.contains('idle')||isOpen()||body.classList.contains('out'))for(const[x,y,w0,h0,round,flat,,id]of G){const w=Math.round(w0),h=Math.round(h0);if(w<30||h<30)continue;c.width=w;c.height=h;X.fillStyle='#000';words($(id),x+r.x,y+r.y);const I=X.getImageData(0,0,w,h).data,a=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=I[i*4+3]/255;const u=solve(a,w,h,round,flat),X0=Math.round(x),Y0=Math.round(y);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const q=j*w+i,X1=i+X0,Y1=j+Y0;if(X1<0||Y1<0||X1>=W||Y1>=H)continue;const o=(Y1*W+X1)*4;D[o]=128+254*(u[q+1]-u[q-1]);D[o+1]=128+254*(u[q+w]-u[q-w]);D[o+2]=255*u[q];D[o+3]=255*a[q]}}
+ const q=isOpen()&&pane==='p-time'?sun.body.getBoundingClientRect():0;Object.assign(out,{sun:q?[q.x+q.width/2-r.x,q.y+q.height/2-r.y,q.width/2]:[0,0,0],v:out.v+1,w:W,h:H,d:D,ms:performance.now()-now});return out}}
+// the bright edge turns with the sun as you turn
+setInterval(()=>{const l=self.LIVE;if(!l?.Q?.L)return;const a=Math.atan2(l.Q.L[1],l.Q.L[0])-l.V.yaw;document.documentElement.style.setProperty('--rim',Math.round(-a*57.3/2+360)%360+'deg')},400);
 }

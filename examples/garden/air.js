@@ -43,21 +43,23 @@ float wetOf(vec3 p){return Ag.x;}
 `,
  // the sky's clouds: walk out along the look until the air is past full. The edge is where that happens, not a drawn line.
  SKY:`float cloudIn(vec4 a,float z){float s=min(a.r*a.r,.95);return s>0.?s/(1.-s)*.0005*1.2*exp(-z/9500.)*mix(54.5,150.,smoothstep(Ag.z+2000.,Ag.z,z)):0.;}
-vec3 clouds(vec3 d,vec3 c){c=mix(c,fogC,Ag.w*(1.-smoothstep(.02,.09,d.z)));if(d.z<.004)return c;float t=max(0.,(Ag.y-400.-eye.z)/d.z),end=min((11900.-eye.z)/d.z,24000.),T=1.,m=dot(d,L);if(t>=end)return c;
+float SEEN=1.; // what the mist before it all lets through along this look
+vec3 clouds(vec3 d,vec3 c){if(d.z<0.||SEEN<.02)return c;
+ // height along the look over a round earth: z + d.z t + t^2/2R. The walk ends where the air before it hides all but 2 %
+ const float R2=1.2742e7;float t=max(0.,Ag.y-400.-eye.z);t=2.*t/(d.z+sqrt(d.z*d.z+4.*t/R2));float end=11900.-eye.z;end=min(2.*end/(d.z+sqrt(d.z*d.z+4.*end/R2)),22000.*log(50.*SEEN));float T=1.,m=dot(d,L);if(t>=end)return c;
  // sum: light that does not ask which way the cloud faces; sf, up_, dn: how much sun, sky and ground light waits on that
- vec3 sum=vec3(0.),sf=vec3(0.),up_=vec3(0.),dn=vec3(0.),face=vec3(0.);float fwd=.2775/pow(1.7225-1.7*m,1.5)*.25;vec3 bow=drop(m)*.25;t+=5.;vec4 a=airAt(eye+d*t);float k=cloudIn(a,eye.z+d.z*t);bool fine=k>0.;
- for(int i=0;i<150&&t<end;i++){float ds=fine?clamp(t*.02,40.,250.):clamp(t*.05,60.,250.);vec3 q=eye+d*(t+ds);vec4 b=airAt(q);float k1=cloudIn(b,q.z);vec4 e_=.5*(a+b);q-=d*ds*.5;
-  if(!fine&&k1>0.){fine=true;continue;}a=b; // met cloud on a long stride: go back and walk in slowly
-  float kc=.5*(k+k1),R=e_.g*e_.g*100.,kr=R>.02?2.48e-4*pow(R,.67):0.;
-  if(kc+kr>1e-6){float ts=thick(e_.b);vec2 l=CLOUDLIGHT(ts,0.,0.);float A=1.-exp(-(kc+kr)*ds);vec3 own=vec3(0.);float w=T*A*exp(-(t+.5*ds)/22000.),wc=w*kc/(kc+kr);
-   if(kc>1e-6){vec2 l2=CLOUDLIGHT(thick(airAt(q+L*350.).b),0.,0.);
-    // a thick cloud sends back .85 of what lands on it, spread evenly; past the edge what comes is only what has filtered through
-    own=.85*sunC*.35*(l.x+l.y)+sunC*l.x*fwd*.3;sf+=wc*.85*sunC*(l2.x+l2.y);up_+=wc*.85*skyC/(1.+.1125*thick(e_.a));dn+=wc*.425*(gndC+.2*skyC*Ag.w);
-    if(T>.2){const float h=200.;face+=T*A*kc/(kc+kr)*vec3(e_.r-airAt(q+vec3(h,0.,0.)).r,e_.r-airAt(q+vec3(0.,h,0.)).r,e_.r-airAt(q+vec3(0.,0.,h)).r);}}
-   vec3 wet=.45*(skyC+gndC)+sunC*l.x*bow;sum+=w*(own*kc+wet*kr)/(kc+kr)+(T*A-w)*fogC;T*=1.-A;if(T<.01)break;}
+ vec3 sum=vec3(0.);float fwd=.2775/pow(1.7225-1.7*m,1.5)*.25;vec3 bow=drop(m)*.25;t+=5.;vec3 q=eye+d*t;q.z+=t*t/R2;vec4 a=airAt(q);float k=cloudIn(a,q.z);bool fine=k>0.;
+ for(int i=0;i<300&&t<end;i++){float lo=clamp(t*.01,30.,100.),ds=fine?clamp(.25/max(k,1e-5),lo,400.):clamp(t*.05,60.,250.);q=eye+d*(t+ds);q.z+=(t+ds)*(t+ds)/R2;vec4 b=airAt(q);float k1=cloudIn(b,q.z);
+  if(!fine&&k1>0.){float u=0.,v=ds;for(int j=0;j<5;j++){float w=.5*(u+v);vec3 p=eye+d*(t+w);p.z+=(t+w)*(t+w)/R2;vec4 g=airAt(p);if(cloudIn(g,p.z)>0.)v=w;else{u=w;a=g;}}t+=u;fine=true;k=1.;continue;} // met cloud on a long stride: go back and walk in slowly
+  if(k<1.&&(k+k1)*ds>.6&&ds>lo){ds=clamp(.5/(k+sqrt(k*k+max(k1-k,0.)*.5/ds)),lo,ds);q=eye+d*(t+ds);q.z+=(t+ds)*(t+ds)/R2;b=airAt(q);k1=cloudIn(b,q.z);} // thicker at its far end than at its near one: end where a quarter of a depth is reached
+  vec4 e_=.5*(a+b);a=b;q-=d*ds*.5;float kc=.5*(k<1.?k+k1:k1),R=e_.g*e_.g*100.,kr=R>.02?2.48e-4*pow(R,.67):0.;
+  if(kc+kr>1e-6){float A=1.-exp(-(kc+kr)*ds),w=T*A*exp(-(t+.5*ds)/22000.),ts=thick(e_.b),be=exp(-.2775*ts);vec3 own=vec3(0.);
+   if(kc>1e-6){// qa of the layer lies above, qb below; mu, how steeply the sun comes in, is what the two stored depths say: straight down over the way of the sun
+    float qa=.15*thick(e_.a),qt=max(qa,.15*thick(airAt(vec3(q.xy,0.)).a)),mu=clamp((qa+.01*L.z)/(.15*ts+.01),max(L.z,.05),1.),Tq=(.6667+mu+(.6667-mu)*exp(-qt/mu))/(1.3333+qt);
+    own=sunC*(be*(.25+fwd*.3)+.25*mu*max(0.,2.*(1.-Tq)-3.*Tq*qa+3.*mu*(1.-exp(-qa/mu))))+(skyC*(.75*(qt-qa)+.5)+gndC*(.75*qa+.5))/(1.+.75*qt);}
+   vec3 wet=.45*(skyC+gndC)+sunC*be*bow;sum+=w*(own*kc+wet*kr)/(kc+kr)+(T*A-w)*fogC;T*=1.-A;if(T<.02)break;}
   t+=ds;k=k1;if(k<=0.)fine=false;}
- // thin cloud faces no way: it takes the mean over all ways, a quarter of the sun and half the sky
- float s_=smoothstep(.2,.5,1.-T);face/=length(face)+.004;return sum+sf*mix(.25,max(dot(face,L),0.),s_)+up_*(.5+.5*face.z*s_)+dn*(1.-face.z*s_)+T*c;}
+ return sum+T*smoothstep(.02,.05,T)*c;}
 `,
  RAIN:`uniform vec3 Rn; // Rn: side of the box round the eye, drops thinner than this share of a dot fade, size law (Marshall and Palmer: 4.1 R^-.21 a mm)
 out float a;void main(){int i=gl_InstanceID;float f=float(i);
