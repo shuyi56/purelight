@@ -98,7 +98,51 @@ Each number carries a label where it matters:
 - **Slow machine:** a time taken on a computer with no graphics chip. Only the ratio is useful.
 - **Estimated:** it depends on an input we inferred or guessed.
 
-We ran the isle and Japan again for this document. The other figures were recorded as the work was done.
+We ran the isle, Japan and the checks on light in the next section again for this document. The other figures were recorded as the work was done.
+
+### The basis the cases share
+
+A **basis** is a set of patterns that a part uses to describe itself. Its state is a list of amounts, one for each pattern:
+
+```text
+u = c_1 · pattern_1 + c_2 · pattern_2 + c_3 · pattern_3 + ...
+```
+
+For a drum, the patterns are the ways its skin can ring. For land, they can be as plain as one point of a grid: 1 there and 0 everywhere else. The solver works on the amounts `c`, and the patterns stay fixed.
+
+“One basis” does **not** mean that rock, water and light use the same patterns:
+
+| Shared by every part | Each part’s own |
+| --- | --- |
+| The form: a state is amounts times patterns | Which patterns, and how many |
+| The port: a motion paired with a force, whose product is work | The material that links its force to its motion |
+| The test: swap the order and compare | What its patterns do at the port |
+
+This is also where commuting comes from. If two effects only make the same patterns larger or smaller, their order can’t matter. If one effect turns a pattern into a mix of others, it can.
+
+#### Why it matters to light
+
+**Light adds.** Light from the sun and light from the sky pass through each other unchanged. Each source can be solved alone, and the results are summed. In our check, the sum and the joint solve agree to 15 digits (measured).
+
+**A few patterns can carry a lot of light.** We described the light a clear sky sends to a matt surface with a short list of patterns over direction (measured, against the full sum over the sky):
+
+| Patterns used | Typical error, for a low to a high sun |
+| --- | --- |
+| 1 | 49 to 51 % |
+| 4 | 13 to 5 % |
+| 9 | 1.2 to 0.4 % |
+
+**The size of a dot splits the patterns in two.** Patterns broader than one dot of the picture have to be drawn. Finer ones can’t be seen one by one, so only their average counts. The average can be taken in steps: averaging over 3 dots and then 4 matches averaging over 5 in one go, to 0.004 % (measured). The average must be taken on the light itself, before the eye or the screen bends it, because after that the sum no longer holds.
+
+**One reader works both ways.** The renderer turns amounts into a picture. Run backwards, the same step turns a picture into amounts, so a photo can be compared with a result pattern by pattern. In a made-up test, every amount the camera could see came back to 15 digits (measured). Patterns it can’t see are reported as blind spots, not guessed.
+
+#### Where it stops
+
+- **Hard shadows need many patterns.** A sharp edge isn’t a sum of a few smooth ones, so the tracer still follows a ray to the sun.
+- **Leaves tie place and viewer together.** Beyond about 10 m, one stored pattern was enough as the viewer moved. Around a single tree it took about three, because leaves cover and uncover each other (measured).
+- **The backward reader is narrow.** It exists for fine strands on a curved surface. On a drawn picture instead of exact numbers, it was 16 degrees off on average. Nothing reads a photo of a landscape this way yet.
+- **Light has no two-way port yet.** In the code, the tracer only reads the other parts. Nothing passes back through a port, which is the coupling still missing above.
+- **The code names each basis but doesn’t compare them.** Two parts could exchange numbers on different grids, and the library wouldn’t stop them.
 
 ### Case 1: an isle and Japan
 
@@ -449,7 +493,7 @@ This is an open direction, and we have questions here, not claims:
 
 **Physics is essentially easy to compose, if you let each part speak in one basis and ask how it must commute.**
 
-One basis means that every part describes itself in the same terms, so what one part says, another can read without translation. Two parts commute when their order makes no difference. Once they share a basis, that is a question you can answer by running A then B, then B then A, and comparing.
+One basis means that every part describes itself in the same form, as amounts of its own patterns, and meets the others through the same pair at a port. Two parts commute when their order makes no difference. Once they share a basis, that is a question you can answer by running A then B, then B then A, and comparing.
 
 The answer says how to put the parts together:
 
