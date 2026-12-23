@@ -290,6 +290,38 @@ Look for the cause in this order:
 
 The design above says nothing about landscapes. This section applies it to one use, growing worlds from rules, and everything we learned there sits inside it: the claims, the basis, three worked examples and the program as it runs.
 
+### The idea: grow a land, survey it, draw its map
+
+**The generator makes the territory. The renderer makes the map.** Between them stands a surveyor, who takes sights across the land with light and carries them to a camera or an eye.
+
+```text
+territory = generate(seed, causes, laws)   the land itself
+survey    = sight(territory, light)        the light at each place
+map       = project(survey, camera)        the flat picture, to scale
+seen      = read(map, eye)                 what a person sees in it
+```
+
+Mapmakers solved the same problem long ago: how to put a land too large to hold onto a sheet that a person can read, and know how wrong the sheet is. Each of their habits has its place here.
+
+| The surveyor’s habit | What it becomes here |
+| --- | --- |
+| **Fix a few control points first,** and hang everything else on them | The seed and the causes. All the rest is derived from them |
+| **Work from the whole to the part.** Set the wide network, then fill in between | Solve the large land first, then the ground near the viewer inside it, so small errors can’t add up to a large one |
+| **Take a sight** from a station along a straight line | A ray, followed from the camera back to the light |
+| **Choose the projection,** and say what it distorts | The camera. It keeps directions and gives up distance |
+| **Sight from two stations** to find how far away a thing is | Two eyes. The small difference between their views gives depth |
+| **Draw to a scale.** Leave out what the reader couldn’t see | Detail follows the eye. A sharp eye separates about 3 cm at 100 m, so anything finer there is wasted |
+| **Close the traverse.** Walk round, return to the start, and measure the gap | Swap the order of two steps, or add up the rock, water and light, and measure what is left over |
+| **Print the error on the map** | Each picture is compared with a slower, exact one, and the difference is stated |
+
+Three rules follow for the software:
+
+1. **The map never changes the land.** If a picture looks wrong, either the survey is wrong or the land is. Nobody retouches the sheet.
+2. **One land has many maps.** A new camera, a second eye or another hour needs a new survey or a new sheet, and never a new land.
+3. **The map may ask for more survey.** The view can say where finer detail is needed. The laws alone decide what is found there.
+
+The rest of this section fills in the idea: first the land and its light, then the claims, the cases, and the whole program.
+
 ### Procedural generation and the tracer: one world, known by its light
 
 Procedural generation means making content from rules instead of by hand. The usual way is to shape random noise until it looks right. Here the rules are physics, and the look is whatever they produce:
@@ -1586,6 +1618,15 @@ Everything particular has to come from the subject:
 Without that study, the engine will solve the wrong problem correctly. Every check passes, because the checks cover only what was put in. A cause that nobody thought of shows up only when the result is compared with the real thing.
 
 The study is slow, it differs for each subject, and we haven’t found a way to automate it. A craft’s rule can also be wrong, or hold only where it was learned, so it goes in as a cause to test.
+
+### The survey isn’t closed
+
+Section 1 describes the generator and renderer as a land, a survey and a map. Four parts of that are still an ideal:
+
+- **The map can’t ask for more survey.** The picture doesn’t tell the generator how fine to grow.
+- **Not every control point is a cause.** We drew Japan’s trench lines and rows of volcanoes in by hand.
+- **The second eye is simple.** Our two-eye picture is a plain average of two views, and real sight does more.
+- **The error isn’t printed on every map.** The fast pictures were compared with the exact tracer at a few places only.
 
 ### Other limits
 
