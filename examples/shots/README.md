@@ -6,13 +6,13 @@ Scenes photographed in our own renderers. Nothing is painted on afterwards. Each
 
 ![A clear stream between green banks, lined with cherry trees in full white blossom under a blue sky](cherry-trees-by-the-stream.jpg)
 
-**Draft.** Spring warmth sets the opening day, buds share sugar by the light they get, and wood thickens where its own weight strains it. One tree was grown for 45 years from arborists' rules and planted 22 times. The frame is cropped along the bottom edge.
+Spring warmth sets the opening day, buds share sugar by the light they get, and wood thickens where its own weight strains it. One tree was grown for 45 years from arborists' rules and planted 22 times. The trees are now on the live page. The frame is cropped along the bottom edge.
 
 ## Under the cherry branches
 
 ![Grass in dappled shade under flowering cherry branches, with bare trees behind](under-the-cherry-branches.jpg)
 
-**Draft.** The same trees from closer in. Sunlight comes through the crown and casts the shade on the grass.
+The same trees from closer in. Sunlight comes through the crown and casts the shade on the grass.
 
 ## Water lilies
 
