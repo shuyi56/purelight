@@ -1,6 +1,6 @@
 # Garden
 
-This is the live garden as one web page: thirteen lands to walk through, with the hour, the season, the weather and the sound all computed as you move. It is an exact copy of the page published on 23 December 2026.
+This is the live garden as one web page: thirteen lands to walk through, with the hour, the season, the weather and the sound all computed as you move. It is an exact copy of the page as it stood on 23 December 2026, just before the cherry trees and their birds joined `arccoast`.
 
 ## Open it
 
