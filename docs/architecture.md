@@ -216,94 +216,269 @@ The reference needs checking too. The slow tracer once drew that same pool a thi
 - **A bend can help for the wrong reason.** In the same solver, releasing a different rule cut the gap to 1.4°, but only by letting a part slide through the surface it should rest on. Always look at how the result moved as well as how far.
 - **Exact removal is achievable.** A recent model change sits behind a switch. With the switch off, the build matches the previous version to the last bit.
 
-## How the argument developed
+## Procedural generation and the tracer: one world, known by its light
 
-The rules were tested on 22 and 23 December 2026 on a simulated landscape and its renderer: land, rivers, waterfalls, moss, trees and light. Some evidence supported a rule, and some changed it.
+Procedural generation means making content from rules instead of by hand. The usual way is to shape random noise until it looks right. Here the rules are physics, and the look is whatever they produce:
 
-Each number carries a label:
+```text
+world = solve(seed, causes, laws)
+```
+
+| Part | What it holds | Example |
+| --- | --- | --- |
+| **Seed** | The few choices nothing else decides | Where the coast starts, how the rock beds lie |
+| **Causes** | What acts on the world, and when | Eruptions, rain, a plate pushing in |
+| **Laws** | The solvers, shared by every world | Water runs downhill, soil creeps, light bounces |
+| **World** | The result, which can always be made again | Valleys, forests, a picture |
+
+In the terms used above, a seed and its causes are `Input`s, each law is a `Solver` with its stages, and the world is a set of `Field`s. Four rules follow.
+
+1. **Only the seed and the causes are kept.** Everything else is cache. Delete it and it grows back the same. We solved the isle in Case 1 twice, and the two results matched to the last bit (measured).
+2. **A new world is a new seed or a new cause, never new code.** The isle and Japan run on the same land solver with different causes.
+3. **Constraints compose.** Adding one is adding a part with ports. If its effect commutes with the others, it can go in anywhere. If not, the order or a joint solve is part of the design.
+4. **Structure comes from the solve.** The start is bland on purpose. If a valley or a pattern had to be typed in, a cause is missing.
+
+A generator is then built in the same order every time:
+
+1. Start bland, with the least that nothing else can decide.
+2. Add one cause and solve.
+3. Swap its order with the causes it touches, and measure the difference.
+4. Compare with the real thing, only now.
+5. Read the gap as the next missing cause, and go back to step 2.
+
+### How small can a seed be?
+
+We tested this on an earlier island generator of ours, by changing its seed numbers and solving again (measured):
+
+- **Which island you get takes many numbers.** The smallest seed we found holds 1,093 numbers, about 1.8 KB. It keeps 96 to 100 % of the big rivers on three islands. Small valleys still move.
+- **What kind of island you get takes few.** One number, the hardness of the rock just above the sea, mostly sets how high the land stands (correlation 0.92 over 12 seeds).
+- **A hidden seed is easy to miss.** That solver works on scattered points. Drawing the points again kept only 24 % of the big rivers, so the points belong to the seed too.
+
+The last result is a warning for rule 1. Anything random inside a solver must be fixed or counted as part of the seed, or the world can’t be made again.
+
+### Why the generator and the tracer must be coupled
+
+The generator grows the world. The tracer follows light through it to a viewer. Each needs something only the other has, so the two are defined together:
+
+```text
+world   = grow(seed, causes, laws, light, detail)
+light   = trace(world, sun and sky)
+picture = read(light, viewer)
+detail  = the size one dot of the picture covers, at each place
+```
+
+`light` appears on both sides. The world shapes the light, and the light shapes the world, so neither line can be finished first.
+
+| What crosses | Which way | Why it can’t be left out |
+| --- | --- | --- |
+| **Shape and material** | Generator to tracer | Without them there is nothing for light to land on |
+| **Light at each place** | Tracer to generator | Plants grow by it. Leaves cast the shade that decides where the next leaf can live |
+| **Detail needed** | Picture to generator | A leaf a metre away needs its veins. A forest on the horizon needs only its average |
+
+**What “only with light” means.** Light is all that reaches a viewer. Two worlds that send out the same light look the same from everywhere, so for a picture they are the same world. That gives one test for every part: *what does it do to light?* A leaf is how much light it reflects, passes on and takes away, and in which directions. Anything that can’t change the light at a dot doesn’t have to be grown at that size.
+
+A description by light can then be complete only if the two are coupled:
+
+- **Without the tracer, the generator doesn’t know what matters.** It must guess the light that plants grow by, and guess how fine to go.
+- **Without the generator, the tracer has only surfaces.** It can show a leaf, but not say why it is there or what lies between two samples when the viewer steps closer.
+- **With two separate descriptions, they drift apart.** Growth would follow one light and the picture would show another.
+
+We have met both kinds of failure (measured):
+
+- **Guessed light.** Reeds were first grown with a typed-in guess of how open their place was. Neighbouring patches then disagreed, and the sunlight on their leaves differed by 13 %. Grown in the pond’s own light, they differ by 9 %, and each clump reads as one plant mass.
+- **Two descriptions.** The tracer had its own rule for drawing willow leaves. It drew nearly half of the leaf area as single round leaves as big as a whole spray, and the tree looked like pale slabs. The tree itself had been grown correctly.
+
+Two rules keep the coupling honest. Finer detail must average back to the coarser version, or the world changes as you walk toward it. And looking never changes the world: a viewer decides how finely it is worked out, not what is there.
+
+**Where the idea stops.** Light describes the world, but it doesn’t cause all of it. Rock, rain, roots and plates act in the dark. They stay in the generator as causes, and light is how we judge the result.
+
+**What exists today.** The coupling is partial. Plants do grow by light, and the tracer reads the grown world. But the growth uses its own simpler model of light, which leaves out what the water mirrors upward. The picture doesn’t yet tell the generator how fine to grow, and the loop between them isn’t solved as one.
+
+The three cases below use this formulation. They differ only in what the causes are.
+
+## Worked examples: how the argument developed
+
+The rules came out of building things, and three cases shaped them most:
+
+1. **An isle and Japan** show how physics is composed, one constraint at a time.
+2. **Water lilies** add light, and the person who looks at it.
+3. **Meadows** add living things, over years and over generations.
+
+Each case shows how it is put together. Then it gives the claim we made, the evidence for it, the evidence against it, and what we changed. The work was done on 22 and 23 December 2026.
+
+Each number carries a label where it matters:
 
 - **Measured:** one computed result compared with another, or with a published measurement.
 - **Slow machine:** a time taken on a computer with no graphics chip. Only the ratio is useful.
 - **Estimated:** it depends on an input we inferred or guessed.
 
-The figures were recorded as the work was done. We did not run them again for this document.
+We ran the isle and Japan again for this document. The other figures were recorded as the work was done.
 
-### 1. Two independent versions find what one can’t
+### Case 1: an isle and Japan
 
-**Claim.** A fast version can only be trusted next to an exact one that was written separately.
+#### How the isle is solved
 
-**Evidence.** The fast tracer and the slow reference disagreed about the pool under the waterfall. The reference was wrong: it drew the sea a second time inside the pool, which made the pool a third to a half too bright, depending on the colour (measured). The everyday renderer, a third program, had the same kind of fault in the same pool. The reference in turn showed that the everyday renderer drew trees in front of hills that should hide them.
+The isle starts as a smooth cone with no valleys and no noise. Each step of 10,000 years does the same few things in turn: lava arrives, rain runs downhill and gathers, streams cut and drop their load, soil creeps, and the sea ends it all. The valleys come from the water finding its own way.
 
-**What it changed.** A reference is now something to test, not the truth. It has had other faults since, including a far sea that was too bright.
+| Constraint added | What it does | How it joins | Highest point |
+| --- | --- | --- | --- |
+| Rain on a finished cone | Cuts valleys from the centre out | Two-way: water shapes the ground, and the ground steers the water | 1,920 m |
+| Eruptions | Builds the cone while rain cuts it | Two-way: lava follows the valleys, and fills them | 2,641 m |
+| Slides and a sinking summit | Two flanks fall away and the middle drops | One-way: we set when and where, and the solver finds how much | 1,268 m |
 
-### 2. Most of the work was repeated work
+![Four shaded maps: the isle cut by rain alone, with eruptions added, with slides and sinking added, and the real island as a check](images/isle.jpg)
 
-**Claim.** What hasn’t changed shouldn’t be computed again.
+The isle as constraints are added, and the real island it was compared with afterwards.
+
+The full run covers 1.4 million years in 140 steps and takes about 25 s. The two slides carried off 375 and 346 km³, against published estimates of about 300 and 450 for the island we compared with. One valley drains the crater, as on the real island.
+
+#### How Japan is built by adding constraints
+
+Japan uses the same solver and the same laws of rain and rock. Only the causes differ. The start is a strip of crust lying level with the sea. With no plates and no volcanoes, almost nothing stays above water.
+
+The lines of the trenches, the plate edges and the distance of the volcanoes behind each trench are **given**, from published maps and measurements. They carry much of the outline. Which parts become land, how high they rise and where the mountains stand are solved.
+
+| Constraints in the run | Land, thousand km² | Mean height | Highest point | Land shared with the real map | Highest fifth in the right place |
+| --- | --- | --- | --- | --- | --- |
+| 1. Trenches, plate pressure and rain | 546 | 367 m | 1,481 m | 49 % | 53 % |
+| 2. Volcanoes, crust worn from below, a stretched south | 506 | 368 m | 1,932 m | 51 % | 56 % |
+| 3. The Izu arc pushing in from the south | 577 | 522 m | 2,880 m | 55 % | 72 % |
+| 4. Room above the sinking plate, the dent Izu made, a push from the north | 468 | 553 m | 3,309 m | 57 % | 68 % |
+| 5. Deep crust that flows, and thinner crust at the edges | 438 | 434 m | 2,821 m | 56 % | 76 % |
+| The real land | 366 | 392 m | 2,747 m | 100 % | 100 % |
+
+Each row keeps everything above it. “Land shared” is the area that is land in both maps, divided by the area that is land in either. By chance, 20 % of the highest fifth would fall in the right place.
+
+![Six maps: Japan solved with one more group of constraints in each of five maps, with the real coast in red, and the real land](images/japan.jpg)
+
+Japan as constraints are added, one map for each row of the table. The red line is the real coast, drawn on afterwards.
+
+How the constraints join:
+
+- **Most plate causes add up.** Each one thickens or thins the crust, and they all write to one thickness map. Their order doesn’t matter there.
+- **Room and flow come after.** Both need the total. Piled-up rock can only lie where the sinking plate leaves space, and deep crust flows away from the highest ground.
+- **Rain, rock and height go two ways.** Eruptions build while rain cuts, and the plate bends under new rock and rises where rock is lost. These take turns within every step.
+
+#### The argument from this case
+
+**Claim we started with.** Connected parts should be solved together, and a poor match calls for better settings.
 
 **Evidence.**
 
-- Moving the landscape on by one summer day took 15.5 s, because every tree was redrawn. Redrawing only trees whose leaves had changed took 2.9 s (slow machine). The pictures were identical to the last bit on the six days checked.
-- Remembering the light at each place cut the rays for a 4 m step from 20.3 to 4.8 million. The gap to a full trace was 2.3 %, against 2.1 % for tracing everything afresh (measured).
+- **A missing cause beats any setting.** Changing the settings one at a time left Japan’s overlap at 48 to 49 %. Adding the Izu arc made the central mountains.
+- **Causes correct each other.** Row 4 gave a better coast with mountains that were too high. Letting deep crust flow in row 5 cost a point of overlap and corrected the heights, so we kept it.
+- **Few effects need a joint solve.** We took each effect in the wider landscape away in turn and recorded what changed in the others. Of 148 pairs that meet, 96 can run in any order, 52 run one way, and none has to be solved together (measured).
+- **The same lesson holds for small things.** A waterfall’s strands looked as even as a comb, and two rounds of tuning barely helped. The river solver already knew how water parts round each stone at the edge, and the fall ignored it. Connecting the two fixed the spacing.
 
-**Against it.** On days when leaves open or turn, the first change saves nothing. We also assumed that a river’s picture could be carried along with its current. In one landscape that gave a 21 % error after four frames, against 4.6 % for holding the picture still (measured). The visible waves stand in place while the water runs through them.
+**Evidence against it.**
 
-**What it changed.** “This stays the same” is a claim to measure before anything is built on it.
+- **The shapes are still wrong in places.** The real isle has a few great valleys, and ours has many small ones. Its five largest river basins hold 31 % of the land, and ours hold 15 %. Its middle slope is 15 degrees, and ours is 6.
+- **Japan is still a fifth too large.** Slopes are about half the real ones, and the plain around Tokyo stands about 600 m too high. The Inland Sea and the northern straits don’t open. The gains in the table also depend on the order in which we added the causes.
+- **Time changes the answer.** Moss and a river cutting its valley differ by 3 % in height when their order is swapped over 1,000 years, and by 16 % over 100,000 (estimated). Taking turns more often closes the gap.
+- **A missing law counts as no effect.** The count of 148 uses only the laws we have written.
 
-### 3. A contract can be relaxed if the error is watched
+**What it changed.** We measure how much each side pushes back, over the time that matters, and join only the pairs that need it. After two weak rounds of tuning we stop, and list the causes we left out.
 
-**Claim.** Doing less than the full contract is safe when an exact version measures the cost.
+### Case 2: water lilies
 
-**Evidence.** Rays per dot at the big waterfall fell from 6.1 to 2.6, and then to 1.9 with blending. Speckle fell from 0.065 to 0.045 in that last step (measured). A tablet showed 15 pictures a second at first, but the tracer’s counter read too high. The next reading was 23, at a larger picture size and before the last cut in rays.
+#### How the pond is composed
 
-**Against it.** The pool is still 9 % too bright. An earlier rule let each place decide from its own few rays whether it needed more. Places that happened to get dark rays stopped asking, and the whole picture came out too dark. The spread among a place’s neighbours now decides.
+A picture has one more part to compose, which is the person looking. We studied human sight on a lily pond, because its surface holds two scenes at once: leaves lying on the water, and sky and willows mirrored in it.
 
-**What it changed.** This is where the five points under “Relaxing a contract on purpose” come from.
+![Water lilies on a pond with willows and sky mirrored between the leaves](images/pond-lilies.jpg)
 
-### 4. Joining everything is not the answer either
+The lily pond, traced from the bank on a July morning. The view is clear of near reeds.
 
-**Claim we started with.** Connected parts should be solved together.
+**The pond doesn’t change when someone looks.** That makes the eye a one-way join, so it comes last. The light passed between sun, sky, leaves, petals and water is solved once, with no viewpoint. The eye then reads it:
 
-**Evidence.** We took each effect in the landscape away in turn and recorded what changed in the others. Of 148 pairs that meet, 96 can run in any order, 52 run one way, and none has to be solved together (measured). Moss changes the water that grass drinks by at most 4 %, so grass is solved first (estimated).
+> What the eye sees = the light stored on the pond + the mirror’s share × what the mirror shows
 
-**Against it.** Time changes the answer. Moss and a river cutting its valley differ by 3 % in height when their order is swapped over 1,000 years, and by 16 % over 100,000 (estimated). Taking turns more often closes the gap. The count of 148 also uses only the laws we have written, so a missing law counts as no effect.
+![Two flat views of the same pond from above: stored light with dark water, and the same pond with blue sky and stretched leaf reflections](images/pond-stored-and-read.jpg)
 
-**What it changed.** The default is now to measure how much each side pushes back, over the time that matters, and to join only the pairs that need it.
+The pond laid flat. On the left is the stored light, which no one is looking at. On the right is the same light read by someone standing on the left bank: the blue and the long streaks exist only for them.
 
-### 5. When tuning barely helps, a connection is missing
+#### What two eyes do
 
-**Claim.** A fault that survives tuning has its cause somewhere else.
+With eyes 63 mm apart, geometry gives these results:
+
+- **Leaf and reflection sit at different depths.** To look at a leaf 3 m away, the eyes turn in by 1.2 degrees. For a willow mirrored from 20 m away, they turn in by 0.2. They can’t settle on both, so one is always slightly doubled.
+- **A near reed nearly vanishes.** While the gaze rests 12 m out, a stem 1.5 m away lands about 2 degrees apart in the two eyes. What it hides from one eye, the other sees.
+- **Focus does little by day.** The pupil is about 2 mm wide, so the same stem blurs by only 4 arcminutes.
+
+![The lily pond behind reeds, seen by one eye and as the average of two eyes, where near stems become faint pairs](images/pond-one-eye-two-eyes.jpg)
+
+The same pond from behind reeds. With both eyes, a lone near stem splits into two faint copies, and the lilies and willow run on behind it.
+
+A flat picture gives both eyes the same stem, so nothing can cancel it. The renderer therefore keeps the view clear of anything nearer than about 3 m. It traces light through a pupil of the real size, adds the glare measured inside human eyes, and averages detail over each dot before drawing it.
+
+#### The argument from this case
+
+**Claim.** Work that doesn’t depend on the viewer should be done once, and any shortcut needs an exact version beside it.
 
 **Evidence.**
 
-- The waterfall’s strands looked as even as a comb. They came from eleven waves with sizes typed into the code. Two rounds of tuning cut their share of the pattern only from 56 to 48 % in April, and from 40 to 38 % in July (measured). The river solver already knew how water parts round each stone at the edge, and the fall ignored it. Connecting the two made the spacing uneven, as the stones set it.
-- Moss covered 96 % of the rock. The main cause was one guessed input, a thin film of water laid evenly over the rock. The present law, without that film, gives 22 %, with a range of 16 to 38 % (estimated).
+- **The split holds.** It agrees with a separate full trace of the same view to 3.6 % on leaves, 2.4 % on petals and 1.5 % on water (measured). A picture took 0.94 s instead of 1.23 s (slow machine).
+- **Stored light saves work elsewhere too.** Remembering the light at each place in the landscape cut the rays for a 4 m step from 20.3 to 4.8 million. The gap to a full trace was 2.3 %, against 2.1 % for tracing everything afresh (measured).
+- **A contract can be relaxed if the error is watched.** Rays per dot at a big waterfall fell from 6.1 to 1.9, and an exact version measured the cost each time.
+- **Two versions find what one can’t.** The fast tracer and the slow reference disagreed about the pool under that waterfall. The reference was wrong: it drew the sea a second time inside the pool, which made it a third to a half too bright (measured).
 
-**Against it.** The first version of the waterfall connection lost nearly half the water in July. It now holds to within 9 %, and it is still a trial. Our first repair of the moss law wrongly left the tundra bare, because it averaged over whole days. Solving hour by hour fixed that.
+**Evidence against it.**
 
-**What it changed.** We stop tuning after two weak rounds and look for the missing connection or the typed-in number.
+- **“This stays the same” can be false.** We assumed that a river’s picture could be carried along with its current. That gave a 21 % error after four frames, against 4.6 % for holding the picture still (measured). The visible waves stand in place while the water runs through them.
+- **Fixing half a fault can make it worse.** The formula for white water was off by 0.104. Correcting only the scattering raised that to 0.164. Treating bubbles, surface and bed as one layer brought it to 0.023 (measured).
+- **The pictures aren’t sight.** The two-eye picture is a plain average, and real sight favours the stronger edge. The ripples in the stored-light picture are too regular, because that water had only a few waves.
+- **No viewer has tested them.** The numbers about eyes come from published measurements.
 
-### 6. Faults that belong together must be fixed together
+**What it changed.** Every picture is now split into what the scene holds and what the viewer adds. A reference is something to test, not the truth. “This stays the same” is a claim to measure before anything is built on it.
 
-**Claim.** Correcting one half of a joined fault can make the result worse.
+### Case 3: meadows
 
-**Evidence.** The everyday renderer’s formula for white water was off by 0.104 from an exact trace of light through bubbles, over 48 cases. Correcting only the scattering made it worse, 0.164. Treating bubbles, water surface and bed as one layer brought it to 0.023 (measured).
+#### How a meadow is composed
 
-**Against it.** The new law is too white where the bubbles are thin: 0.071 against 0.029 in one case. The everyday renderer doesn’t use it yet.
+Living things compose in the same way. Plants share light, water and ground. Insects share nectar and carry pollen. Nobody places a species: it stays where it can pay its costs.
 
-### 7. Reality shows what is missing, not which knob to turn
+**Ecology** runs over years. We added a pond to a meadow and changed nothing else (sixth year, averages of three gardens, estimated):
 
-**Claim.** Compare with the real thing last, and read the gap as a clue.
+|  | Meadow alone | With a pond |
+| --- | --- | --- |
+| Clover plants | 1,138 | 455 |
+| Evenness of the mix (higher is more even) | 4.4 | 6.1 |
 
-**Evidence.** We grew the islands of Japan from plate movements, eruptions and rain, and compared the coast only afterwards. The first run shared 49 % of the combined land area with the real map. Changing the settings one at a time left that at 48 to 49 %. Adding missing causes, such as an arc of light crust pushing in from the south, raised it to 57 % (measured, with some estimated inputs). River stones went better: their sizes, worked out from storm flow, averaged 0.92 of the measured size on six real streams.
+![The same meadow in its sixth year, covered in clover without a pond, and more mixed with one](images/meadow-and-pond.jpg)
 
-**Against it.** The overlap has stayed at 57 to 58 % since the fifth round. Heights hardly match, slopes are about half the real ones, and one added cause made the match slightly worse. On beech trunks our moss law gives 0 to 2 % cover, against 31 % measured.
+The same meadow on the same August day, without and with the pond.
 
-**What it changed.** When no setting moves a gap, we stop adjusting settings and list the causes we left out.
+**Evolution** runs over generations. New kinds appear as small random changes to old ones. There is no score to aim for: a kind lasts if the food it gathers covers the cost of its body.
 
-### What this doesn’t show yet
+![Five stages of a flower and its visitor over 53 million simulated years, and a chart of flower depth and bill length closing on each other](images/flower-and-visitor.png)
 
-- **The general joint solve is untested,** because it isn’t written. Step 4 suggests that fewer parts need it than we expected.
-- **Speed on real graphics chips is almost unknown.** Apart from the tablet readings, every time comes from the slow machine.
+An early run of flower and visitor evolving together. Trust the order of events more than the dates, because the pace of change is a guess.
+
+#### The argument from this case
+
+**Claim.** The rules that compose rock and water also compose living things. State the food and the physics, and the forms follow.
+
+**Evidence.**
+
+- **Adding one part at a time finds the cause.** The pond’s water didn’t thin the clover, because a bare pond left 1,055 plants. The flowers on its wet rim did. They drew the bees in late summer, so clover set fewer seeds even far from the water.
+- **Flower and visitor come to fit.** The visitor’s bill ended within about 0.4 mm of the flower’s depth. The depth itself was chance.
+- **Size came out right without being asked for.** In 11 of 12 runs the flower visitors settled between 30 and 620 mg. A honeybee weighs about 100 mg.
+- **A new race formed.** After two million years, plants on the wet rim, where the mower can’t go, came to flower in August. About 30 % of their seeds still have a father from the meadow, so it isn’t a separate species.
+- **Commuting holds here too.** In a warm animal, gut, fat, legs and body heat can act in any order with exactly the same result. In a cool animal, the weather speeds and slows everything, and swapping two of them changes the result by up to 30 % (estimated).
+
+**Evidence against it.**
+
+- **Some of the fit is built in.** We let pollen stick only when the visitor has to push in close.
+- **Wrong costs gave absurd bodies.** Grazers reached a tonne, and later 277 tonnes. Each time a cost was missing or wrong.
+- **Hunters evolve but don’t last.** The longest stretch was 192 years.
+- **Most food amounts and the pace of change are estimates.** Trust the direction of each result more than its size.
+
+**What it changed.** An absurd body is now read as a missing cost, the way a missing mountain is read as a missing cause. Eating multiplies two populations, so it always stays its own step.
+
+### What the cases don’t show yet
+
+- **The general joint solve is untested,** because it isn’t written. Case 1 suggests that fewer parts need it than we expected.
+- **Speed on real graphics chips is almost unknown.** Apart from two tablet readings, every time comes from the slow machine.
 - **Most limits are still guesses,** including the 5 % and 10 % used to decide whether two parts must be joined.
 - **Some solves break their own budget.** One land stage takes 38 s and a valley-carving run takes 59 s, against 30 s (slow machine).
 
@@ -349,6 +524,83 @@ Look for the cause in this order:
 3. A missing constraint, or a missing piece such as a layer of material.
 4. Two parts solved separately that are really one.
 
+## Future work
+
+### The same form as Schrödinger’s equation
+
+Some of our parts can be written in the form of the equation at the centre of quantum mechanics. Take a part that moves a little around its resting shape, loses no energy and doesn’t change its properties over time. With mass `M`, stiffness `K` and movement `u`, it obeys:
+
+```text
+M u'' + K u = 0
+```
+
+Call the square root of `K` divided by `M` the matrix `W`, so that `W² = M⁻¹K`. Then pack position and speed into one complex number for each unknown:
+
+```text
+z = W u + i u'      which gives      i z' = W z
+```
+
+That last line has the form of Schrödinger’s equation, with `W` in the place of the energy operator. Its solution is a sum of fixed shapes, each turning at its own steady rate:
+
+```text
+z(x, t) = sum over k of  c_k · shape_k(x) · e^(-i w_k t)
+```
+
+We checked this on a chain of 40 unequal masses and springs. The two forms agree to 13 digits, and the squared length of `z`, weighted by mass, stays equal to twice the energy (measured). With light damping added to the real chain, the loss-free form was 61 % off by the end of the run, when 37 % of the energy was left.
+
+The likeness is in the mathematics, and it stops at four places:
+
+- **Meaning.** Here `z` is a real position and speed. It isn’t a probability, and looking at it changes nothing.
+- **Joining parts.** Two of our parts joined at a port add their unknowns. Two quantum systems multiply theirs.
+- **Loss and damage.** Damping, sliding, contact and tearing break the simple form.
+- **Large movement.** The form holds near rest, where stiffness is steady.
+
+**The work:** go through the parts one by one and test which of them are linear, free of loss and steady enough. Solve those by their shapes and rates instead of step by step, and compare speed and error with the present solver.
+
+### Resolving singularities and tears
+
+Everything above assumes that a part stays in one piece and changes smoothly. A **singularity** is a place where that stops: a value grows without limit, or one smooth map can no longer describe the shape. This design has no general rule for them yet, and more work is needed on each kind:
+
+| What happens | Why the smooth form fails | What a solver would need |
+| --- | --- | --- |
+| **Tear:** one surface becomes two | Points that were neighbours no longer are | The energy it takes to make a new edge, and two new boundaries with their own ports |
+| **Break-up:** a sheet of water becomes strands and drops | The neck thins toward zero width | A smallest width, set by surface tension and not by the grid |
+| **Fold:** a surface lies over itself | One place on the map has several heights | More than one sheet, with contact between them |
+| **Sharp point:** stress at the tip of a crack | The computed stress grows as the grid gets finer | Failure judged by energy, not by the highest stress |
+| **Tie:** a river can take either of two valleys | A tiny change flips the answer | A report that the choice was close, instead of one confident result |
+
+Two of these already show in our own results. In the isle, we set when and where the flanks slide, because no solver decides when they break. In the earlier island generator, rounding the seed numbers to five decimals moved the land by about 1.5 m on average, because some rivers were almost tied.
+
+**The work:**
+
+1. **Detect it.** Solve on two grids. If the answer keeps changing as the grid gets finer, stop and name the place.
+2. **Add the missing law.** The smallest width or the toughness must be a measured property of the material, never the size of a grid cell.
+3. **Change the parts.** After a tear, one part has become two. The new edges need ports, and energy has to balance across the moment of breaking.
+4. **Test the order again.** Two effects that commute before a tear may not commute after it.
+
+It counts as solved when a flank slides, a sheet of water breaks up or a cloth rips at the same place and time on both grids, with nothing typed in to choose where.
+
+### Finding out why it works so well
+
+Most pairs of parts turned out to need no joint solve. We don’t know why yet. These are guesses, each with a test that could prove it wrong:
+
+| Possible reason | How to test it | Where it should fail |
+| --- | --- | --- |
+| Most fields are smooth and near rest, so a few shapes carry almost all of the energy | Count the shapes needed for 99 % of the energy in each part | Folds, tears and sharp contact |
+| Parts meet through one force and one motion, so a single port is enough | Add a second port to each join and see whether the result moves | Wide contact, and joins that twist and slide at once |
+| Properties are steady and losses are small, so shapes keep their identity | Raise the damping, or let a property drift, and watch the order start to matter | Cool animals in changing weather, and wet or tearing material |
+| Slow and fast parts are far apart in time, so they hardly notice each other | Bring the two speeds together and repeat the swap test | Moss and a river over 100,000 years |
+| We only wrote the laws that compose easily | Add laws we left out and count the pairs again | Anywhere, which is why this test comes first |
+
+### Exploring deeper meaning
+
+This is an open direction, and we have questions here, not claims:
+
+- **Is commuting a fact about nature, or about where we cut?** Cut the same landscape into different parts and repeat the swap test. If the same effects still commute, it is more than our bookkeeping.
+- **What does the leftover measure?** When two parts don’t commute, the difference between the two orders has a size and a shape. It may show exactly what passes between them.
+- **Why does one basis serve such different things?** Rock, water, light and living things all fitted the same few rules. We want to know whether energy is the common thread, since every port carries it.
+- **What is the eye in this picture?** On the pond, the light is one state and each viewer is one way of reading it. We want to see how far that idea reaches.
+
 ## Conclusion
 
 **Physics is essentially easy to compose, if you let each part speak in one basis and ask how it must commute.**
@@ -365,4 +617,4 @@ The answer says how to put the parts together:
 
 In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. White water came right once bubbles, surface and bed were written as one layer.
 
-The difficulty is seldom in the joining. It is in finding what each part really says: a missing cause, a number typed in by hand, or a connection nobody had noticed. The cases marked “Against it” above are where that work is still open.
+The difficulty is seldom in the joining. It is in finding what each part really says: a missing cause, a number typed in by hand, or a connection nobody had noticed. The lists marked “Evidence against it” above are where that work is still open.
