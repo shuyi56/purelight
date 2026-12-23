@@ -2,220 +2,6 @@
 
 23 December 2026
 
-Purelight is a way to compute how physical things behave when they are joined together. Each thing is described by its measurements and material properties, and a program works out the rest. Nobody shapes the result by hand.
-
-The architecture in one sentence: **describe each part in its own words, agree on what passes between the parts, and don’t type in anything the program can work out.**
-
-The building blocks exist and run. The general step that solves any set of connected parts together is not written, and most parts still carry their own private solver.
-
-## The five rules
-
-| Rule | What it means in code |
-| --- | --- |
-| 1. A thing has a shape it wants and a place it’s held. | Each part is a module with a rest state (its shape when nothing pushes on it) and declared points where it touches other parts. |
-| 2. Parts meet at doorways, trading a push for a motion. | Parts connect only through a typed interface called a port. A port carries one matched pair: a motion and a force. |
-| 3. Where two views overlap, they must agree. | If two parts compute the same quantity, a check compares them, with a warning limit and a failure limit. |
-| 4. Solve only what’s left free. | Everything that can be derived is derived. The solver’s unknowns are what remains, and each constraint is written once. |
-| 5. Check against reality afterwards, and never fit to it. | Photos and published measurements are test data. No solver may read them as input. |
-
-When a check fails, we don’t add a correction to hide the gap. We look for the missing input, missing constraint or duplicated value that caused it, and the failed check says which part or port to look at.
-
-## How the pieces fit
-
-![Two parts, a rubber seal and a door, each with a rest state, cached stages and checks on their own output. They meet only at the door edge port, which carries a position in mm and a push in N. Both sides are solved together, the result is stored, and it is compared with photos and published figures. No arrow leads from that comparison back into the solve.](images/how-the-pieces-fit.png)
-
-Each part knows its own material and nothing about its neighbour’s internals. The port is the only thing they share.
-
-### Ports have no caller
-
-In most APIs, one side calls and the other answers. A port has no such order. Take a rubber seal pressed against a door. How hard the seal pushes depends on how far the door gives, and how far the door gives depends on how hard the seal pushes. Both values have to be found at once.
-
-Running one side first is allowed as an optimisation when the other side barely moves. The library measures this as the stiffer side’s share of the total movement. Under 5 % the shortcut is acceptable, and over 10 % it is a failure. Both limits are our own guesses.
-
-### The main types
-
-All of these are in the library’s core module.
-
-| Type | Role | Closest familiar idea |
-| --- | --- | --- |
-| `Solver` | One part. Subclasses declare stages, ports, inputs and checks; the base class runs and caches them. | A service with a declared contract |
-| `Stage` | One step inside a part, with its parameters and the stages it depends on. | A target in a build system |
-| `Field` | A named value with a unit, a coordinate description, and a tag saying whether it is a motion or a force. | A typed schema field |
-| `Port` | The interface to one other part: the motion, the force, how much this side gives, and the checks at the join. | An interface contract |
-| `Promise` and `Tolerance` | A check on the part’s own output, with a warning limit, a failure limit and the source of each number. | An assertion with two severity levels |
-| `Input` | A value the part reads, with its owner. | A config entry with provenance |
-| `Ideal` | A real-world measurement to compare with after the run. | A held-out test case |
-
-### One owner per value
-
-Every input names its owner: the shared model, the material table, an earlier stage, or another part through a port. A number typed in by hand is allowed only as a recorded failure, together with the name of whatever should be supplying it.
-
-This rule finds real bugs. One solver stated the same constraint three times, so 35 equations held only 31 independent facts and the solver failed. Written once, it is 25 equations and 25 facts, and that solve finished in 2.3 seconds.
-
-### Overlaps are compared
-
-Two solvers in the library each work out the same mass by different routes. A check on their shared port compares the two, with a warning at 2 % and a failure at 10 %. When it was last recorded they agreed to 0.36 %. The longer-term fix is a single function that both parts call.
-
-## A small example: a seal and a door
-
-A soft rubber seal presses against a stiffer door, and the two overlap by 4.2 mm before either gives way. How hard do they push on each other? The numbers are made up to keep the arithmetic easy, but the code is real and runs against the library.
-
-```python
-import tempfile
-import numpy as np
-# core is the library's core module
-from core import (Basis, Field, Port, Promise, Solver, Stage, Tolerance,
-                  couple_dual, port_eps)
-
-EDGE = Basis("door edge", "one point, across the gap")
-
-class Seal(Solver):
-    name = "seal"
-
-    def __init__(self, cache, softness):            # mm of squash per newton
-        super().__init__(cache)
-        self.softness = softness
-
-    def stages(self):                               # cached steps
-        return [
-            Stage("rest", (), "v1", lambda up: np.array([0.0])),
-            Stage("give", (self.softness,), "v1",
-                  lambda up: np.array([[self.softness]]), after=("rest",)),
-        ]
-
-    def write(self, values):                        # the public result
-        return {"rest": values["rest"], "give": values["give"]}
-
-    def promises(self):                             # checks on our own output
-        limit = Tolerance("softness", 1e-3, 1e-4, "mm/N", ">=", "GUESSED", "example")
-        return [Promise("softer than steel", limit, lambda r: r.fields["give"][0, 0])]
-
-    def ports(self):                                # the interface to the door
-        return [Port("edge", "door",
-                     primal=Field("position", EDGE, "primal", "mm"),
-                     dual=Field("push", EDGE, "dual", "N"),
-                     compliance=lambda r: r.fields["give"])]
-
-seal = Seal(tempfile.mkdtemp(), softness=0.010).run()
-door_give, door_rest = np.array([[0.0005]]), np.array([4.2])
-
-push, position = couple_dual(seal.fields["give"], door_give, seal.fields["rest"], door_rest)
-share, stiff_side = port_eps(seal.fields["give"], door_give)
-print(push, position, round(share, 3), stiff_side)  # [400.] [4.] 0.048 b
-```
-
-In the code, `primal` marks a motion, `dual` marks a force, and `compliance` is how much a side gives per newton.
-
-The answer is 400 N. The seal squashes 4.0 mm and the door gives 0.2 mm, which together close the 4.2 mm.
-
-The shortcut treats the door as rigid and gets 420 N, which is 5 % too high. The door supplies 4.8 % of the movement, just inside the 5 % limit. Make the door four times softer and the true push falls to 350 N, while the shortcut still says 420 N. The door’s share is then 16.7 %, so the library grades the shortcut a failure.
-
-## Caching, budgets and tests
-
-### Caching works like a build system
-
-Each stage’s result is saved under a hash of its name, its parameters, its code and the hashes of the stages it depends on. Changing one stage rebuilds that stage and everything after it, and nothing before it. In the example, changing `softness` reloads `rest` from disk and rebuilds only `give`.
-
-The author of a stage writes its code key by hand, usually as a hash of one source file. If that file calls a helper in another file and the author leaves the helper out, an edit to the helper won’t trigger a rebuild. This is the easiest way to get a stale result.
-
-### Budgets are design limits
-
-| Resource | Limit |
-| --- | --- |
-| Time per stage | 30 s |
-| Memory per stage | 512 MB |
-| One stored file | 1 MB |
-| One part’s cache folder | 200 MB |
-
-A stage over any limit, or one that hasn’t converged, is marked `REDESIGN`. We read that as a sign that the model is wrong, for example a duplicated constraint or an input that should have been computed. Buying more time is not the fix.
-
-### Four kinds of test
-
-- **Unit tests** cover the library itself.
-- **Port checks** hold a part moved onto the library to the output of its original code, usually with zero difference allowed.
-- **Run-time checks** are the promises and port checks, graded OK, warning (`WARN`) or failure (`STOP`) on every run.
-- **Reality checks** compare the finished result with published measurements. They report a gap and change nothing.
-
-## Scaffolds and bent rules
-
-You may break a rule on purpose if you name the break, can switch it off, and measure what it changed. We call that a **bend**. A **scaffold** is a bend that holds something up while the real piece is being built, much like a mock or a feature flag.
-
-The measuring tools below are partly built. A named bend as a type in the library is a proposal, and nothing in the code implements it yet.
-
-### How a bend differs from a patch
-
-|  | Hidden patch | Declared bend |
-| --- | --- | --- |
-| Purpose | Make the result look right | Learn what a rule does, or keep working while a piece is missing |
-| Visible in the result | No | Yes, by name and size |
-| Switched off | Often can’t be | Gives back the unbent result exactly |
-| Effect | Unknown | Measured against the unbent run |
-| Accepted as finished | It slips through | Only once it is removed, or an error limit has been agreed for it |
-
-The five rules still hold. A value typed in by hand stays graded as a failure while the bend is in place, so a bend allows an experiment and does not allow a release. Fitting to a photo is not an ordinary bend, because it uses up the test data. It needs explicit approval.
-
-### What a declaration would hold
-
-This is a sketch of the proposed type:
-
-```python
-Bend(
-    name="rigid door",
-    changes="port edge: door compliance",   # the one rule or value being bent
-    size=1.0,                               # 0 means unbent
-    reason="the door panel is not modelled yet",
-    owner="door",
-    remove_when="the door reports its own compliance",
-)
-```
-
-The size would be part of the cache key, so bent and unbent results could never be confused. Every result built on a bend would carry its name.
-
-### Measuring the distortion
-
-Run once with the bend and once without, and compare. If the unbent version can’t run yet, run two sizes of the bend and see how the result moves between them.
-
-| Question | Measurement | Today |
-| --- | --- | --- |
-| Do two parts still agree on what they share? | The difference at their overlap | Built: checks on each port |
-| Does a closed chain still close, such as a linkage that returns to its start? | The leftover gap round the loop | Built for one solver only |
-| Does the order of two steps now matter? | Run A then B, then B then A, and compare | Built |
-| How much does the other side push back? | The one-sided answer against the joint answer | Built: `shortcut_error`, used only in tests |
-| Is the effect broad or local? | The same difference split by size, from the whole object to fine detail | Partly built: some tools split by scale, but there is no common report |
-
-In the seal example, the bend is “treat the door as rigid”. Its distortion is 20 N on 400 N, or 5 %. With the softer door the same bend costs 70 N on 350 N, or 20 %. The bend didn’t change, but the distortion did, so it has to be measured again whenever a neighbouring part changes.
-
-### Relaxing a contract on purpose: a ray tracer
-
-Our ray tracer draws a landscape by following rays of light. Following every ray in every picture is too slow for a tablet, so while you move it deliberately does less than its contracts promise. At the big waterfall this cut the work from 6.1 to 1.9 rays per dot.
-
-| The full contract | What it does instead | It goes back to full work when |
-| --- | --- | --- |
-| Compute the light at every place in every picture | Reuses light it already worked out for that place | The place is new, or something else now stands there |
-| Follow each ray to its end | Stops at the first ground, wood or stone whose light is already known | That place has fewer than 16 rays behind it |
-| Look at every dot in every picture | Rechecks still places only now and then | You stop moving, or the dot shows moving water |
-| Show each dot exactly as computed | Blends dots that can’t settle with their neighbours, from sharp to smooth | The dot has enough looks of its own: 4 for still ground, 40 for falling water |
-
-All of it is measured against a separate, slow tracer that takes none of these shortcuts. Average brightness is within about 4 % at the big waterfall and on a grassy bank. The pool under the fall is about 9 % too bright and still has to be fixed. Those figures cover the first three rows together. Blending came later, and we have measured its effect on speckle but not on brightness.
-
-The pattern works for any part:
-
-1. **Keep an exact reference.** Write it separately and let it be slow. If the fast version is the only one, nobody can say how wrong it is.
-2. **Name the contract you relax.** Relax one at a time where you can, so each error has a cause.
-3. **State the error you accept, and measure the worst spot.** The average hid the pool.
-4. **Write down when it tightens again.** The condition must be something the code can test, such as a count of looks.
-5. **Keep the approximation out of the stored data.** The tracer blends only the picture it shows. The stored picture stays unblended, so blur never builds up.
-
-The tracer meets points 1, 2, 4 and 5. On point 3 it has measured errors but no agreed limit, and most of its thresholds are guesses.
-
-The reference needs checking too. The slow tracer once drew that same pool a third to a half too bright, and the fast one exposed the fault because it had been written independently.
-
-### What we have learned from bending
-
-- **Releasing a rule can find the faulty one.** When a solver can’t match a measurement, release one group of rules at a time and see which release closes the gap. In one solver, releasing a single rule cut the gap from 11.4° to 1.2°, which showed where to look.
-- **A bend can help for the wrong reason.** In the same solver, releasing a different rule cut the gap to 1.4°, but only by letting a part slide through the surface it should rest on. Always look at how the result moved as well as how far.
-- **Exact removal is achievable.** A recent model change sits behind a switch. With the switch off, the build matches the previous version to the last bit.
-
 ## Procedural generation and the tracer: one world, known by its light
 
 Procedural generation means making content from rules instead of by hand. The usual way is to shape random noise until it looks right. Here the rules are physics, and the look is whatever they produce:
@@ -231,11 +17,11 @@ world = solve(seed, causes, laws)
 | **Laws** | The solvers, shared by every world | Water runs downhill, soil creeps, light bounces |
 | **World** | The result, which can always be made again | Valleys, forests, a picture |
 
-In the terms used above, a seed and its causes are `Input`s, each law is a `Solver` with its stages, and the world is a set of `Field`s. Four rules follow.
+Each law is a **solver**, a program that works out one kind of physics. Two solvers meet at a **port**, which passes one matched pair between them: a motion and a force. Four rules follow.
 
 1. **Only the seed and the causes are kept.** Everything else is cache. Delete it and it grows back the same. We solved the isle in Case 1 twice, and the two results matched to the last bit (measured).
 2. **A new world is a new seed or a new cause, never new code.** The isle and Japan run on the same land solver with different causes.
-3. **Constraints compose.** Adding one is adding a part with ports. If its effect commutes with the others, it can go in anywhere. If not, the order or a joint solve is part of the design.
+3. **Constraints compose.** Adding one is adding a part with ports. If its effect commutes with the others, meaning the order makes no difference, it can go in anywhere. If not, the order or a joint solve is part of the design.
 4. **Structure comes from the solve.** The start is bland on purpose. If a valley or a pattern had to be typed in, a cause is missing.
 
 A generator is then built in the same order every time:
@@ -488,7 +274,7 @@ Purelight is implemented as a solver library. This describes the library as it s
 
 ### Built and working
 
-- **The library core:** stages, caching, checks, budgets, ports and the two-sided solve in the example. All 75 of its tests pass.
+- **The library core:** stages, caching, checks, budgets, ports, and solving both sides of a join together. All 75 of its tests pass.
 - **Thirteen part classes** written on it.
 - **Exact ports.** We re-ran two of the parts moved onto the library, and both match their original code with zero difference.
 - **A register of joins** that lists 19 ports and who sets which value.
@@ -497,7 +283,7 @@ Purelight is implemented as a solver library. This describes the library as it s
 
 - **The general joint solve.** The library can work out which parts must be solved together, but no function then solves them. The code mentions one called `run_joint`, and it doesn’t exist.
 - **Shared solvers in use.** A common Newton solver and contact solver are written and tested, but no part calls them. All 13 force solves in the project’s register still use private code.
-- **Named bends**, as described above.
+- **Named bends**: breaking a rule on purpose, with the break declared and its effect measured against a run without it.
 - **A live log for long solves**, which would report progress at each step.
 
 ### Failing or weaker than the design
@@ -506,8 +292,8 @@ Purelight is implemented as a solver library. This describes the library as it s
 | --- | --- |
 | A failed check doesn’t stop the run | The library prints `STOP`, saves the result and carries on, by an earlier decision to warn and not block. Only a missing partner part raises an error, and the port checker switches that off too. |
 | Contracts aren’t enforced | A part can declare one output and return another. Units and coordinates are recorded, but nothing compares them. |
-| The one-sided shortcut is approved too easily | The rule asks for a measured error as well as a small share. The code tests only the share. |
-| Most joins are unmeasured | 2 of the 19 ports have a measured share. Of the 30 values a port should set, 15 are connected. |
+| The one-sided shortcut is approved too easily | One side of a join may run first if the other side hardly pushes back. The rule asks for a small push-back and a measured error. The code tests only the push-back. |
+| Most joins are unmeasured | The push-back has been measured at 2 of the 19 ports. Of the 30 values a port should set, 15 are connected. |
 | Hand-typed inputs remain | One of the parts we re-ran still has two, and the library flags both. |
 | One solver isn’t fully determined | The last recorded check found 32 of its 81 unknowns held by no constraint. Its saved result no longer satisfies its constraints and needs solving again. |
 | Some results miss reality | In that same solver the peak force is about 1.3 times the measured value, and the cause is still open. |
@@ -579,6 +365,40 @@ Two of these already show in our own results. In the isle, we set when and where
 4. **Test the order again.** Two effects that commute before a tear may not commute after it.
 
 It counts as solved when a flank slides, a sheet of water breaks up or a cloth rips at the same place and time on both grids, with nothing typed in to choose where.
+
+### Collecting more measurements
+
+Many inputs above are estimates, and a result can’t be firmer than what goes into it. These gaps matter most:
+
+| What to measure | What it would settle |
+| --- | --- |
+| Food in a flower, and what a body costs to run | Whether the sizes and shapes that evolved can be trusted |
+| The pace of change over generations | The dates in the flower and visitor run, not only their order |
+| How fast rivers cut and soil creeps, on more islands | Why our valleys are too many and our slopes too gentle |
+| What people see at a real pond, with one eye and with two | Whether the eye model matches sight, since no viewer has tested it |
+| The push-back at each port | Which joins need solving together, in place of the guessed 5 % and 10 % limits |
+| Drawing time on real graphics chips | Whether the tracer is fast enough to use |
+
+**The work:** measure first where a small change in the input moves the result most. Record each value with its error range, and keep some measurements aside that no solver has seen, so there is always a fair test.
+
+### Comparing results with modern digital twins
+
+A **digital twin** is a computer model of one real thing, such as a river basin or a city, kept in step with it by a stream of measurements. We haven’t compared Purelight with one yet. The two use measurements differently:
+
+|  | Digital twin | Purelight |
+| --- | --- | --- |
+| Starts from | The real thing as measured | A bland start and its causes |
+| Uses new measurements to | Correct the model as it runs | Check the result afterwards |
+| Should be best at | Matching one place today | Explaining how a place came to be, and making new ones |
+
+**The work:** choose one place that has both a twin and open measurements. Give both models the same inputs, hold back the same measurements, and compare four things:
+
+1. **Error** on the measurements held back.
+2. **Inputs needed:** how many numbers each model had to be given.
+3. **A change neither has seen,** such as a new lake or a much wetter century.
+4. **Time and memory** on the same machine.
+
+We expect the twin to win on the first test, because it is corrected as it goes. The third is the real test of building from causes. If Purelight loses there too, a cause is missing or wrong.
 
 ### Finding out why it works so well
 
