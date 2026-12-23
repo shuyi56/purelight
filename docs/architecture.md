@@ -12,7 +12,9 @@ The motivation comes first, then the design. Section 1 applies it to procedural 
 
 ## Motivation: a system you can hand off
 
-**We want a system that a person can hand to an AI, in the language the AI wants to speak, so that it can work in it, extend it and be checked.** Everything else in the design serves that.
+**Can we build a system that you can hand off to an AI to work with, in the language it wants to speak?**
+
+That is the question behind this project. The AI should be able to work in the system, extend it, and be checked while it does. Everything else in the design serves that.
 
 An AI can write a solver quickly. It can also write one that looks right and is wrong, and it does so with the same confidence. It starts each job without the last one’s memory, and it can’t ask a colleague what a strange number in the code was for. People joining a project have the same trouble, only more slowly.
 
@@ -57,7 +59,7 @@ Much of the code behind these examples, and this document, was written by AI und
 
 ### What is still missing
 
-The hand-off is the aim, and it isn’t finished. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
+So the answer today is: partly. The hand-off isn’t finished. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
 
 We also haven’t measured it. The real test would be to give the library and this document to an AI that has seen neither, ask for a new part, and count how often a person has to step in.
 
