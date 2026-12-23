@@ -764,6 +764,27 @@ The piece of Japan’s coast that you can walk on was cut from the solved land, 
 
 **How strong it is.** Partly shown. The closed cover was judged by eye, and we haven’t compared it with measured ground. How far grass creeps is inferred, and the way fallen blades lie on moss is guessed. Deep in the wood, our tree trunks carry 0 to 2 % moss, where 31 % was measured on real beeches. We haven’t checked the ground rules on Japan’s coast by themselves. The valleys and mountains came from geology alone, with no craft behind them.
 
+#### A photograph: cherry trees by the stream
+
+![A clear stream between green banks, lined with cherry trees in full white blossom under a blue sky](images/sakura.jpg)
+
+The walkable piece of Japan’s coast in our renderer, at 10 in the morning on day 85 of the year. The frame is cropped along the bottom edge and not otherwise retouched.
+
+This scene adds one more craft to Japan. The trees are Somei-yoshino, the cherry planted along streets and rivers, and an arborist’s rules grew them:
+
+- **Planting:** on both banks, 9 m apart, in full sun.
+- **Shape:** a clear trunk, a few strong limbs, and winter pruning of crowded shoots.
+- **Flowers:** where a cherry grower expects them, on short spurs that form in a shoot’s second year.
+- **Opening day:** set by a published law of spring warmth.
+
+One tree was grown for 45 years and planted 22 times, turned and scaled, because every Somei-yoshino is a copy of the same tree. No photograph went into the build.
+
+**What it shows about composing.** The blossom is one new part, added to a finished world. It reads the warmth, light and ground that were already there.
+
+**What surprised us.** The arborist hardly changes the tree’s size. With nobody pruning, its height, girth, leaf and flowers stay within 2 %, because shade inside the crown sheds the same shoots. Pruning matters for headroom and for the first limbs.
+
+**How strong it is.** We compared the trees with 183 measured street trees after the build. At 45 years ours are 9.0 m tall against 9.5 m, and 11.0 m wide against 12.4 m. Their trunks are 22 % too thin. Fallen petals vanish instead of drifting, and the grass still grows as if the wild trees we cleared were standing.
+
 #### The argument from this case
 
 **Claim we started with.** Connected parts should be solved together, and a poor match calls for better settings.
