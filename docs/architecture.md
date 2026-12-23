@@ -1,6 +1,6 @@
 # Purelight architecture for software engineers
 
-23 December 2026 · [Living version with comments](https://claude.ai/artifact/Up6GLmLjnEGzKphrQrfqB9)
+23 December 2026
 
 Purelight is a way to compute how physical things behave when they are joined together. Each thing is described by its measurements and material properties, and a program works out the rest. Nobody shapes the result by hand.
 
@@ -34,7 +34,7 @@ Running one side first is allowed as an optimisation when the other side barely 
 
 ### The main types
 
-All of these are in `homo_digitalis/solver/core.py`.
+All of these are in the library’s core module.
 
 | Type | Role | Closest familiar idea |
 | --- | --- | --- |
@@ -58,12 +58,12 @@ Two solvers in the library each work out the same mass by different routes. A ch
 
 ## A small example: a seal and a door
 
-A soft rubber seal presses against a stiffer door, and the two overlap by 4.2 mm before either gives way. How hard do they push on each other? The numbers are made up to keep the arithmetic easy, but the code is real. It runs from the root of the emberwood repository, where the library lives.
+A soft rubber seal presses against a stiffer door, and the two overlap by 4.2 mm before either gives way. How hard do they push on each other? The numbers are made up to keep the arithmetic easy, but the code is real and runs against the library.
 
 ```python
-import sys, tempfile
+import tempfile
 import numpy as np
-sys.path.insert(0, "homo_digitalis/solver")
+# core is the library's core module
 from core import (Basis, Field, Port, Promise, Solver, Stage, Tolerance,
                   couple_dual, port_eps)
 
@@ -132,7 +132,7 @@ A stage over any limit, or one that hasn’t converged, is marked `REDESIGN`. We
 ### Four kinds of test
 
 - **Unit tests** cover the library itself.
-- **Port checks** (`check_port.py`) hold a part moved onto the library to the output of its original code, usually with zero difference allowed.
+- **Port checks** hold a part moved onto the library to the output of its original code, usually with zero difference allowed.
 - **Run-time checks** are the promises and port checks, graded OK, warning (`WARN`) or failure (`STOP`) on every run.
 - **Reality checks** compare the finished result with published measurements. They report a gap and change nothing.
 
@@ -152,7 +152,7 @@ The measuring tools below are partly built. A named bend as a type in the librar
 | Effect | Unknown | Measured against the unbent run |
 | Accepted as finished | It slips through | Only once it is removed, or an error limit has been agreed for it |
 
-The standing rules still hold. A value typed in by hand stays graded as a failure while the bend is in place, so a bend allows an experiment and does not allow a release. Fitting to a photo is not an ordinary bend, because it uses up the test data. It needs explicit approval.
+The five rules still hold. A value typed in by hand stays graded as a failure while the bend is in place, so a bend allows an experiment and does not allow a release. Fitting to a photo is not an ordinary bend, because it uses up the test data. It needs explicit approval.
 
 ### What a declaration would hold
 
@@ -179,15 +179,15 @@ Run once with the bend and once without, and compare. If the unbent version can�
 | --- | --- | --- |
 | Do two parts still agree on what they share? | The difference at their overlap | Built: checks on each port |
 | Does a closed chain still close, such as a linkage that returns to its start? | The leftover gap round the loop | Built for one solver only |
-| Does the order of two steps now matter? | Run A then B, then B then A, and compare | Built: `tools/core/commute.py` |
+| Does the order of two steps now matter? | Run A then B, then B then A, and compare | Built |
 | How much does the other side push back? | The one-sided answer against the joint answer | Built: `shortcut_error`, used only in tests |
 | Is the effect broad or local? | The same difference split by size, from the whole object to fine detail | Partly built: some tools split by scale, but there is no common report |
 
 In the seal example, the bend is “treat the door as rigid”. Its distortion is 20 N on 400 N, or 5 %. With the softer door the same bend costs 70 N on 350 N, or 20 %. The bend didn’t change, but the distortion did, so it has to be measured again whenever a neighbouring part changes.
 
-### Relaxing a contract on purpose: the garden tracer
+### Relaxing a contract on purpose: a ray tracer
 
-The garden tracer draws a scene by following rays of light. Following every ray in every picture is too slow for a tablet, so while you move it deliberately does less than its contracts promise. At the big waterfall this cut the work from 6.1 to 1.9 rays per dot.
+Our ray tracer draws a landscape by following rays of light. Following every ray in every picture is too slow for a tablet, so while you move it deliberately does less than its contracts promise. At the big waterfall this cut the work from 6.1 to 1.9 rays per dot.
 
 | The full contract | What it does instead | It goes back to full work when |
 | --- | --- | --- |
@@ -226,13 +226,13 @@ Each number carries a label:
 - **Slow machine:** a time taken on a computer with no graphics chip. Only the ratio is useful.
 - **Estimated:** it depends on an input we inferred or guessed.
 
-The figures come from the threads and pull requests under Sources. We did not run them again for this document.
+The figures were recorded as the work was done. We did not run them again for this document.
 
 ### 1. Two independent versions find what one can’t
 
 **Claim.** A fast version can only be trusted next to an exact one that was written separately.
 
-**Evidence.** The fast tracer and the slow reference disagreed about the pool under the waterfall. The reference was wrong: it drew the sea a second time inside the pool, which made the pool a third to a half too bright, depending on the colour (measured). The live page, a third program, had the same kind of fault in the same pool. The reference in turn showed that the page drew trees in front of hills that should hide them.
+**Evidence.** The fast tracer and the slow reference disagreed about the pool under the waterfall. The reference was wrong: it drew the sea a second time inside the pool, which made the pool a third to a half too bright, depending on the colour (measured). The everyday renderer, a third program, had the same kind of fault in the same pool. The reference in turn showed that the everyday renderer drew trees in front of hills that should hide them.
 
 **What it changed.** A reference is now something to test, not the truth. It has had other faults since, including a far sea that was too bright.
 
@@ -253,7 +253,7 @@ The figures come from the threads and pull requests under Sources. We did not ru
 
 **Claim.** Doing less than the full contract is safe when an exact version measures the cost.
 
-**Evidence.** Rays per dot at the big waterfall fell from 6.1 to 2.6, and then to 1.9 with blending. Speckle fell from 0.065 to 0.045 in that last step (measured). A tablet showed 15 pictures a second at first, but the page’s counter read too high. The next reading was 23, at a larger picture size and before the last cut in rays.
+**Evidence.** Rays per dot at the big waterfall fell from 6.1 to 2.6, and then to 1.9 with blending. Speckle fell from 0.065 to 0.045 in that last step (measured). A tablet showed 15 pictures a second at first, but the tracer’s counter read too high. The next reading was 23, at a larger picture size and before the last cut in rays.
 
 **Against it.** The pool is still 9 % too bright. An earlier rule let each place decide from its own few rays whether it needed more. Places that happened to get dark rays stopped asking, and the whole picture came out too dark. The spread among a place’s neighbours now decides.
 
@@ -286,9 +286,9 @@ The figures come from the threads and pull requests under Sources. We did not ru
 
 **Claim.** Correcting one half of a joined fault can make the result worse.
 
-**Evidence.** The page’s old formula for white water was off by 0.104 from an exact trace of light through bubbles, over 48 cases. Correcting only the scattering made it worse, 0.164. Treating bubbles, water surface and bed as one layer brought it to 0.023 (measured).
+**Evidence.** The everyday renderer’s formula for white water was off by 0.104 from an exact trace of light through bubbles, over 48 cases. Correcting only the scattering made it worse, 0.164. Treating bubbles, water surface and bed as one layer brought it to 0.023 (measured).
 
-**Against it.** The new law is too white where the bubbles are thin: 0.071 against 0.029 in one case. The live page doesn’t use it yet.
+**Against it.** The new law is too white where the bubbles are thin: 0.071 against 0.029 in one case. The everyday renderer doesn’t use it yet.
 
 ### 7. Reality shows what is missing, not which knob to turn
 
@@ -309,14 +309,14 @@ The figures come from the threads and pull requests under Sources. We did not ru
 
 ## Where it stands today
 
-Purelight is implemented as a solver library in the emberwood repository. This describes its main branch at commit `59e53a28`, checked on 23 December 2026. Everything in the library is still marked experimental.
+Purelight is implemented as a solver library. This describes the library as it stood on 23 December 2026. Everything in it is still marked experimental.
 
 ### Built and working
 
 - **The library core:** stages, caching, checks, budgets, ports and the two-sided solve in the example. All 75 of its tests pass.
 - **Thirteen part classes** written on it.
 - **Exact ports.** We re-ran two of the parts moved onto the library, and both match their original code with zero difference.
-- **A register of joins** (`couplings.json`) that lists 19 ports and who sets which value.
+- **A register of joins** that lists 19 ports and who sets which value.
 
 ### Designed but not built
 
@@ -338,7 +338,7 @@ Purelight is implemented as a solver library in the emberwood repository. This d
 | Some results miss reality | In that same solver the peak force is about 1.3 times the measured value, and the cause is still open. |
 | One moved part doesn’t match its original code | It matched on older inputs. A draft fix repairs the original’s solve, and one difference in the inputs remains. |
 | Files are over budget | One stored mesh is 7.9 MB against a 1 MB limit. |
-| Nothing runs the tests automatically | The repository has no automated checks on a push, and no file lists the Python packages the tests need. |
+| Nothing runs the tests automatically | No automated checks run when the code changes, and no file lists the Python packages the tests need. |
 
 ## When something won’t agree
 
@@ -366,16 +366,3 @@ The answer says how to put the parts together:
 In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. White water came right once bubbles, surface and bed were written as one layer.
 
 The difficulty is seldom in the joining. It is in finding what each part really says: a missing cause, a number typed in by hand, or a connection nobody had noticed. The cases marked “Against it” above are where that work is still open.
-
-## Sources
-
-- The [solver library](https://github.com/shuyi56/emberwood/tree/main/homo_digitalis/solver) and its README, for the solver, port and timing figures.
-- The garden tracer in [PR 263](https://github.com/shuyi56/emberwood/pull/263), still a draft, for the relaxed contracts.
-
-Threads and pull requests behind “How the argument developed”:
-
-- Steps 1 to 3: [the fast tracer](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBAhPy9iAwdoAK5iLkKvGmve) ([PR 263](https://github.com/shuyi56/emberwood/pull/263)), and [the slow reference and the list of speed-ups](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBLtffE8T2NccrTjxn7Znagi) ([PR 257](https://github.com/shuyi56/emberwood/pull/257)).
-- Step 4: [pairs of effects](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nB691LkYmeHMikTmQvVs2waP) ([PR 247](https://github.com/shuyi56/emberwood/pull/247)), and [moss with rivers and grass](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nB7LPoPfJqq6N6yvJ6ZBKqfr) ([PR 241](https://github.com/shuyi56/emberwood/pull/241)).
-- Step 5: [the waterfall](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBEsxU2x4ycJz4AXTvyYkDso) ([PR 253](https://github.com/shuyi56/emberwood/pull/253)), and the moss thread above.
-- Step 6: [white water](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBHj22DDPSQASTEjyF4cU2D3) ([PR 255](https://github.com/shuyi56/emberwood/pull/255)).
-- Step 7: [Japan from its causes](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBL1S7fbAzUjbbNUGxtA18R7) ([PR 261](https://github.com/shuyi56/emberwood/pull/261)), [river stones and land budgets](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBMxxmHi4vxQWZTqFY9sZdXU) ([PR 231](https://github.com/shuyi56/emberwood/pull/231)), and [bark and moss on trunks](https://claude.ai/code/project/chan_01CnnKqGvuWEUi2G9X9cb9nB?thread=cmsg_01CnnKqGvuWEUi2G9X9cb9nBFcdPzLdvPjwPDnjgP6PDtV) ([PR 259](https://github.com/shuyi56/emberwood/pull/259)).
