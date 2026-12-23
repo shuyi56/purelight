@@ -431,7 +431,7 @@ Every example answers every claim. **Shown** means we ran it and measured it. **
 | **3. Structure comes from causes,** and nobody draws it. | **Shown** for the valleys and central mountains. Japan’s arc is set by us. | **Partly.** Far blue, near dark and long streaks came out. We set where the lilies stand. | **Partly.** A late-flowering race came out. We chose the eight kinds of plant. |
 | **4. A wrong result means a missing cause,** not a wrong setting. | **Shown.** Tuning moved Japan’s overlap by a point at most. Adding the Izu arc made its central mountains. | **Shown.** Correcting one part of white water made it worse. Treating three parts as one cut the error from 0.104 to 0.023. | **Partly.** Grazers of 277 tonnes pointed to a missing cost. Hunters still die out, and we don’t know why. |
 | **5. It reads and runs like ordinary software:** typed, modular, parallel. | **Partly.** One solver makes both lands. It isn’t on the typed library, and commuting pairs don’t run in parallel yet. | **Partly.** Stored light and the viewer are separate modules, and rays run in parallel. Light has no port. | **Not shown.** Each solver is its own program, and the two aren’t joined. |
-| **6. Much physics is hidden in craft,** and the engine can turn it into laws. | **Partly.** Moss gardeners gave us causes for the moss. No craft shaped the land itself. | **Shown.** Growers’ rules set the pond, and their leaf size agrees with a law that never saw it. | **Partly.** The haymaker’s date splits a plant kind in two. The pace of that is guessed. |
+| **6. Much physics is hidden in craft,** and the engine can turn it into laws. | **Partly.** Landscapers and moss gardeners showed how the ground is covered. The rock came from geology alone. | **Shown.** Growers’ rules set the pond, and their leaf size agrees with a law that never saw it. | **Partly.** The haymaker’s date splits a plant kind in two. The pace of that is guessed. |
 
 #### Why craft holds physics
 
@@ -443,7 +443,7 @@ We use the engine to recover the reason, in three steps:
 2. **Write the cause as a term** in a law, with a measured constant where one exists.
 3. **Solve, and compare** with what the craft reports. The craft’s numbers stay out of the solve wherever they serve as the check.
 
-This is how it solves real problems: a craft names the cause that a wrong result was missing. Each example below gives the one insight that mattered most, and Section 2 adds four more crafts. The evidence is a handful of cases, all chosen by us.
+This is how it solves real problems: a craft names the cause that a wrong result was missing. Each example below gives the insights that mattered most, and Section 2 adds four more crafts. The evidence is a handful of cases, all chosen by us.
 
 ### What this means for software
 
@@ -704,13 +704,29 @@ We call something **emergent** when no input states it. What we put in doesn’t
 - **The middle of Japan is a collision.** Rain, squeeze and volcanoes together reached 1,932 m. Adding Izu took the highest point to 2,880 m.
 - **The river length is weaker evidence than it looks.** The version without Izu or volcanoes gave 293 km, so the width of the land may set most of it.
 
-#### The key insight from craft: the moss gardener
+#### The key insights from craft: the landscaper and the moss gardener
 
-**The insight.** Gardeners who keep moss hardly plant it. They sweep fallen leaves by hand, pull the grass, and keep the trees that shade it. Moss is what remains when its rivals are taken away.
+Geology gave the isle and Japan their rock. Landscaping gave them ground you can walk on.
+
+**The landscaper’s insight.** Ground is one cover, made of layers. Grass, low herbs, fallen leaves and shrubs close over the soil together, and the cover thins gradually toward sand, rock and deep shade. Bare gaps and hard edges are signs that something is wrong underneath.
+
+**What it changed.** The isle’s grass had stood in separate tufts on bare sand and soil. Read as a landscaper would, the patches pointed to five faults. In each, a second rule disagreed with the plants’ own solve:
+
+- Sand wiped out grass that was growing on it.
+- Shade was counted twice.
+- Clover, daisies and other low herbs held ground, but their leaves were never drawn.
+- The grass ended in a wall at the beach. Now it creeps out and thins over a few metres.
+- Distant tufts were drawn as a few fat clumps.
+
+With the five removed, the cover closed from the beach up under the trees. Three rules followed. Grass on thin soil is limited by how many of its roots fit. Grass starts where the highest storm wash ends. Shrubs are sown with the trees, and light, water and soil decide where they stand: 89 came up round the river mouth, none placed by hand.
+
+The piece of Japan’s coast that you can walk on was cut from the solved land, and the same ground rules cover it.
+
+**The moss gardener’s insight.** Gardeners who keep moss hardly plant it. They sweep fallen leaves by hand, pull the grass, and keep the trees that shade it. Moss is what remains when its rivals are taken away.
 
 **What it changed.** We read their work as a list of causes: leaf fall, grass, and light through the crowns. The isle’s ground cover is now solved with all three. On dry soil under full grass, moss could hold 15 % of bare ground. Shade alone left 13 %, fallen blades 12 % and rain caught by the grass 9 %. All three together left none.
 
-**How strong it is.** Partly shown. The way fallen blades lie on moss is guessed. Deep in the wood, our tree trunks carry 0 to 2 % moss, where 31 % was measured on real beeches. No craft shaped the land itself: the valleys and mountains came from geology alone.
+**How strong it is.** Partly shown. The closed cover was judged by eye, and we haven’t compared it with measured ground. How far grass creeps is inferred, and the way fallen blades lie on moss is guessed. Deep in the wood, our tree trunks carry 0 to 2 % moss, where 31 % was measured on real beeches. We haven’t checked the ground rules on Japan’s coast by themselves. The valleys and mountains came from geology alone, with no craft behind them.
 
 #### The argument from this case
 
