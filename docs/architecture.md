@@ -8,7 +8,58 @@ The architecture in one sentence: **describe each part in its own words, agree o
 
 The building blocks exist and run. The general step that solves any set of connected parts together is not written, and most parts still carry their own private solver.
 
-The design comes first. Section 1 applies it to procedural generation. Section 2 shows how the same formulas found links between materials that look nothing alike.
+The motivation comes first, then the design. Section 1 applies it to procedural generation. Section 2 shows how the same formulas found links between materials that look nothing alike.
+
+## Motivation: a system you can hand off
+
+**We want a system that a person can hand to an AI, in the language the AI wants to speak, so that it can work in it, extend it and be checked.** Everything else in the design serves that.
+
+An AI can write a solver quickly. It can also write one that looks right and is wrong, and it does so with the same confidence. It starts each job without the last one’s memory, and it can’t ask a colleague what a strange number in the code was for. People joining a project have the same trouble, only more slowly.
+
+So what matters has to live in the system itself, where it can be read and tested. Nothing important can stay in somebody’s head.
+
+### In the language it wants to speak
+
+We began in the language of shapes: move this point, make that curve rounder. It worked badly. An AI can’t feel a curve under its hand, a shape doesn’t say why it is the way it is, and fixing one place spoiled another.
+
+It went better in the language of equations, operators, ports and symmetries. An AI can read a law, derive from it, turn it into code and test it. Two people, or two AIs, can also check the same line and get the same answer.
+
+| Said in shapes | Said in the language of the design |
+| --- | --- |
+| Make the mountains in the middle higher | Which cause is missing there? Add the Izu arc and solve again |
+| Smooth out that pucker | Two edges differ in length. Which one is wrong? |
+| Make the water look more natural | Bubbles, surface and bed are one layer. Solve them together |
+
+It is also the language the physics is written in. That is why one description can serve the person, the AI and the solver, with nothing lost in translation between them. The person’s side of it is to learn to ask for causes instead of shapes.
+
+### What makes a hand-off possible
+
+| What a newcomer needs | What the design gives |
+| --- | --- |
+| To work on one part without knowing the rest | A declared port is all that two parts share |
+| To know when something is wrong, and where | Each check has limits, and a failure names the part or the join |
+| To trust the numbers already there | Every value has one owner and a source. A value typed in by hand counts as a failure |
+| To take a shortcut without hiding it | A declared scaffold has a name, an off switch and a measured error |
+| To try things cheaply | Cached stages rebuild only what changed, and each has a limit on time and memory |
+| To tell real success from a good look | Measurements are kept out of the solve and compared afterwards |
+| To know how we work | The best practices are written down, with the examples that taught them |
+
+Physics suits this well. A balance either closes or it doesn’t, whoever wrote the code, so an AI can be told that it is wrong without a person reading every line.
+
+### Where a person still had to steer
+
+Much of the code behind these examples, and this document, was written by AI under a person’s direction. The person’s part was not small:
+
+- **Choosing the questions.** A person picked the isle, the lilies and the meadows, and asked what bark has in common with skin.
+- **Setting the rules.** The best practices began as a person’s corrections, many of them made after something had gone wrong.
+- **Judging the look.** Checks passed on results that a person could see were wrong. The final choice between two pictures is still a person’s.
+- **Pointing to the craft.** The engine doesn’t know which craft to study, or that it should.
+
+### What is still missing
+
+The hand-off is the aim, and it isn’t finished. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
+
+We also haven’t measured it. The real test would be to give the library and this document to an AI that has seen neither, ask for a new part, and count how often a person has to step in.
 
 ## The five rules
 
