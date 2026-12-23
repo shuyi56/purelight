@@ -1,6 +1,6 @@
 # Shots
 
-Scenes photographed in our own renderers. Nothing is painted on afterwards. Each caption says which physics makes the picture. **Draft** means that the scene, or the light in it, isn't on the live page yet.
+Scenes photographed in our own renderers. Nothing is painted on afterwards. Each caption says which physics makes the picture. **Draft** means that the scene, or the light in it, isn't on the live page yet. In every scene we chose the camera's place, the date and the hour.
 
 ## Cherry trees by the stream
 
@@ -22,9 +22,33 @@ Scenes photographed in our own renderers. Nothing is painted on afterwards. Each
 
 ## Sunrise in mist
 
-![A pale sun low over the sea in pink and yellow mist, with a wooded shore fading out on the left](sunrise-in-mist.png)
+![A small pale sun over the sea in rose and yellow mist, with a wooded shore on the left](isle-sunrise-in-mist.jpg)
 
-**Draft.** The isle at 7:33 on 12 November. The night's cooling makes the mist, and a low sun shines along the layer instead of down through it. Together they leave the sun as a pale disc. How damp the air is that morning was set by us.
+**Draft.** The isle at 7:33 on 12 November. The mist takes nearly all of the direct sunlight, so the sun is dim enough to look at. We set how damp the air is and left the sky without clouds.
+
+## Winter sunrise
+
+![Bare trees standing in snow against a low golden sun](red-isle-winter-sunrise.jpg)
+
+**Draft.** The red isle at 7:53 on 20 January, with the sun 4° up. Sunlight loses its blue on the long slant through the air, while the snow is lit by the blue sky overhead. We set how damp the air is.
+
+## Lilies in morning mist
+
+![Water lilies on a still pond at dawn, with two willows mirrored in it and a golden glow on the right](water-garden-lilies-morning-mist.jpg)
+
+**Draft.** The water garden at 4:56 on 19 June, with the sun 6° up. Mist scatters light mostly forward, so it glows toward the sun and turns violet away from it. We set how damp the air is and left the sky without clouds.
+
+## Coast forest in morning mist
+
+![Rows of bare trees fading into golden mist under a pale sun](japan-coast-forest-morning-mist.jpg)
+
+**Draft.** The coast of Japan at 5:56 on 15 April, with the sun 6° up. Each row of trees is paler than the one before it, because more lit air lies in front. We set how damp the air is and left the sky without clouds. The frame is cropped at the bottom to leave out a ground edge and some thin stream lines that look wrong.
+
+## Autumn evening on the beach
+
+![Yellow autumn trees on a sandy beach in low sun, with a dark cliff behind](isle-autumn-beach-evening.jpg)
+
+**Draft.** The isle at 16:26 on 27 October, with the sun 6° up in dry, clear air. The low sun warms the leaves, and blue sky fills the shadows. We set the air dry and left the sky without clouds. The frame is cropped at the left and bottom to leave out a hard-edged patch of water.
 
 ## Clear morning
 
