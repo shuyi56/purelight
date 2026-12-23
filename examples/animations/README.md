@@ -8,15 +8,19 @@ The pictures below loop with a jump at the end. The video files are smoother, at
 
 ## Cherry trees in full bloom
 
-![Cherry branches covered in white blossom, swaying a little against a deep blue sky](full-bloom.webp)
+![Cherry branches covered in light pink blossom, swaying a little against a deep blue sky](full-bloom.webp)
 
 [Watch the video](full-bloom.mp4) (3 seconds)
 
-**Draft.** 10:00 on 27 March, in a light wind of 3 m/s. The twigs sway as the wind pushes them. A few shoots at the edge of the crowns are bare or seem to hang loose, which is a fault.
+**Draft.** 10:00 on 27 March, in a wind of 5 m/s.
+
+- **How the blossom moves.** Thin twigs bend as beams joined end to end, and each flower nods on its own stalk. In a wind of 6 m/s, a twig typically moves 9 mm and a flower 4 mm on its stalk.
+- **Where the pink comes from.** A petal is a clear, grainy sheet with a little red pigment that takes out green light. How much pigment was our choice, set to the palest pink of a real garden cherry on a colour chart.
+- **What is wrong.** A few shoots at the edge of the crowns are bare or seem to hang loose. The longest shoots probably swing farther in strong wind than real ones do.
 
 ## Falling petals
 
-![White petals streaming from cherry branches across a blue sky](falling-petals.webp)
+![Pink petals streaming from cherry branches across a blue sky](falling-petals.webp)
 
 [Watch the video](falling-petals.mp4) (4 seconds)
 
@@ -31,8 +35,8 @@ The pictures below loop with a jump at the end. The video files are smoother, at
 
 ## Petals close up
 
-![A cherry shoot thick with white flowers against a blue sky, with single petals drifting past](petals-close-up.webp)
+![A cherry shoot thick with light pink flowers against a blue sky, with single petals drifting past](petals-close-up.webp)
 
 [Watch the video](petals-close-up.mp4) (4 seconds)
 
-**Draft.** The same moment and the same wind, seen from about a metre away.
+**Draft.** The same day and hour, in a lighter wind of 6 m/s, seen from about a metre away. Each flower nods on its stalk while the whole shoot swings.
