@@ -4,3 +4,4 @@ Purelight is a way to compute how physical things behave when they are joined to
 
 - [Architecture for software engineers](docs/architecture.md): the motivation, the design and its rules, procedural generation as one application (six claims, each answered by an isle and Japan, water lilies and meadows), insights from like materials (bark and skin; cloth, hair, willows and waterfalls), other applications, best practices, limitations (including what is built, only designed or failing today) and future work.
 - [Shots](examples/shots/README.md): scenes photographed in our renderers, each with the physics that makes it.
+- [Garden](examples/garden/README.md): the live garden as a web page you can run on your own computer.

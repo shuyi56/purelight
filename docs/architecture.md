@@ -1115,6 +1115,24 @@ The clearest sign of one system is a single cause that shows up in several readi
 - **Leaf fall.** When the leaves drop, more light reaches the ground and the wood grows quieter.
 - **Rain with sun.** Following light through a round drop gives a rainbow at 42.1 degrees for red and 40.9 for blue. Textbooks give 42.4 for red and 40.7 for violet. No angle or colour was typed in.
 
+#### Bees decide what the birds get
+
+This is the newest result. White-eyes, bulbuls, sparrows and honeybees now visit the 22 cherry trees of our Japan. No rule links a bee to a bird. All four kinds only drink from one shared store of nectar, and each spends its time where the food pays best.
+
+**What emerged.** The number of honeybees sets how many birds come. We changed the bees and touched nothing else:
+
+| Honeybees within reach | Nectar left in a flower at 9 in the morning | White-eyes | Bulbuls | Sparrows |
+| --- | --- | --- | --- | --- |
+| None | 0.46 mg of sugar | 10.1 | 3.0 | 1.4 |
+| 700, as built | 0.21 mg | 6.9 | 1.7 | 0.8 |
+| 2,100 | 0.09 mg | 4.2 | 0.9 | 0.4 |
+
+Birds are averages in the whole row of trees. The link runs one way. Birds take under 5 % of the nectar, so the bees hardly notice them. It is the pond and the clover again: an effect that travels through a third party.
+
+**What we compared it with.** Sparrows bite whole flowers off to reach the nectar. The model says they drop 0.15 % of all flowers. A count in a park in Hakodate found 0.19 to 0.49 %, so the model is a little low, and we left it that way.
+
+**What we set by hand.** The biting itself is an input, taken from field reports, so it isn’t emergent. The 700 bees, the number of white-eyes and bulbuls living nearby, and the seconds a bird spends on a flower are guesses. Trust the direction of the result more than its size.
+
 #### What weather and time showed
 
 - **The land starts the storms.** With no land in the box, seven hours gave only light, even rain and no storm. With the island there, the first rain came between 12:00 and 12:30 in every box size we tried (measured).
