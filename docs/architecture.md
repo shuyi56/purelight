@@ -1074,6 +1074,55 @@ Several constants here are guesses, including the 0.35, the 1.7 and the 0.02.
 
 **What it changed.** An absurd body is now read as a missing cost, the way a missing mountain is read as a missing cause. Eating multiplies two populations, so it always stays its own step.
 
+### Emergence at large: light, sound, time and weather
+
+The emergent results above each belong to one case. The biggest four belong to all of them. Ray tracing, sound that carries through the air, a clock that runs and live weather are usually four separate engines. Here they are four ways of asking one world a question.
+
+|  | What we put in | What came out without being asked for |
+| --- | --- | --- |
+| **Ray tracing** | A line that meets the nearest thing, and what each surface does to light | Shadows, mirrored sky, bent light under water, colour thrown from leaf to leaf, and shade under trees. None is a separate effect |
+| **Sound** | Wind, leaves, rain, the river’s lost power and lightning, each heard from where you stand | Thunder that cracks nearby and rumbles far off, and a river that is silent where it takes in no air |
+| **Time** | A date and an hour | Low light, bare trees, snow, spring flowers and a quieter winter wood, all from the same two numbers |
+| **Weather** | Sun on land, damp air, and slow rising air at the edge of the box | Fair-weather cloud over warm land by day, and storms that grow, rain, flash and die |
+
+#### Why ray tracing comes free
+
+A world that is already solved has places, surfaces and light. A ray only asks what it meets next. So the tracer needs no list of effects. A place is in shadow because a line toward the sun met a leaf first, and the pond shows a willow because the mirrored line met one. The same grown land gives both the everyday picture and the traced one, with nothing drawn again.
+
+#### Why light and sound commute
+
+**They only read.** Seeing the world doesn’t change it, and neither does hearing it. Two readers of one world can go in any order.
+
+**We tested it.** At one spot in a forest we stepped through six moments, from January to November and from 6 in the morning to 9 at night, with changing wind and rain. One run drew the picture and then listened. The other listened first. All six pictures matched dot for dot, and all six sets of sound readings matched to the last digit (measured).
+
+**The test also found a fault.** On the first try, three of the six sounds differed. The step that brings the season up to date was hidden inside the drawing step, so whoever listened first heard the last moment’s leaves. With the season settled first, the difference was gone. Light and sound commute with each other, but neither commutes with time: the world moves first, and then anyone may read it.
+
+**Air treats them alike.** Over a distance `s`, air takes a share of each colour and of each pitch by the same law:
+
+```text
+what is left = what set out × e^(−a s)      a is a number for each colour or pitch
+```
+
+Each colour and each pitch loses only its own share and never turns into another. That makes the losses multiply, so the order of two stretches of air makes no difference. It is also why far hills go pale and far thunder goes dull. After 5 km, the air has left 89 % of a rumble at 63 Hz, and about 1 % of a tone at 1,000 Hz (from published losses).
+
+#### One cause, read twice
+
+The clearest sign of one system is a single cause that shows up in several readings:
+
+- **Bubbles.** Air pulled under by the river turns the water white. The same bubbles, at the same sizes, set its pitch: a bubble of radius `r` metres rings at `3.26 / r` hertz.
+- **A lightning stroke.** One stroke lights the land at once, and is heard about 3 seconds later for each kilometre.
+- **A gust.** The wind that sways the trees is the wind you hear in their leaves.
+- **Leaf fall.** When the leaves drop, more light reaches the ground and the wood grows quieter.
+- **Rain with sun.** Following light through a round drop gives a rainbow at 42.1 degrees for red and 40.9 for blue. Textbooks give 42.4 for red and 40.7 for violet. No angle or colour was typed in.
+
+#### What weather and time showed
+
+- **The land starts the storms.** With no land in the box, seven hours gave only light, even rain and no storm. With the island there, the first rain came between 12:00 and 12:30 in every box size we tried (measured).
+- **An hour jumped is an hour watched.** Stepping the air through one hour in a single go, or in 120 pieces with a look at each, gave the same air to the last digit. Going back and running it again did too. We repeated both checks for this document.
+- **The order is short.** Across seven worlds one order works: season, weather, sunlight, then land, water and plants. The picture and the sound come last, side by side.
+
+Together these make the strongest case for the approach. Nobody joined light to sound, or weather to the clock. Each was joined to the world, and that was enough.
+
 ### What the cases don’t show yet
 
 - **The general joint solve is untested,** because it isn’t written. Case 1 suggests that fewer parts need it than we expected.
@@ -1608,6 +1657,25 @@ Section 1 describes the generator and renderer as a land, a survey and a map. Fo
 - **Not every control point is a cause.** We drew Japan’s trench lines and rows of volcanoes in by hand.
 - **The second eye is simple.** Our two-eye picture is a plain average of two views, and real sight does more.
 - **The error isn’t printed on every map.** The fast pictures were compared with the exact tracer at a few places only.
+
+### Light, sound, time and weather still run in two programs
+
+The design has one world and many readers. Today there are two programs that read the same grown land:
+
+|  | The everyday page | The ray tracer |
+| --- | --- | --- |
+| Picture | Triangles, with shadows and stored light added by separate steps | Every line of sight is followed |
+| Time | Hour and season run | The hour is fixed, and only falling water moves |
+| Weather | Live cloud, rain and lightning | None |
+| Sound | Live | None |
+
+So ray tracing hasn’t yet been run together with the other three, and the order test above used the everyday picture. Five more things fall short:
+
+- **Sound isn’t traced.** Each source is heard along a straight line, with losses for distance, air, hills and leaves. There are no echoes. Only thunder and the river carry a full account of what lies between.
+- **Some loudness is guessed:** the sea, bare twigs, and the share of the river’s power that turns into sound.
+- **Weather needs a push.** Passing fronts come in from the edge of the box, and clouds have no fine billows. In cold air almost every flash reaches the ground, where about 40 % should.
+- **Time runs for a day and a year, not for growth.** Grass, flowers, leaves, snow and rivers follow the date. Trees and rock keep the age they were made with. Jumping to an afternoon can also give different weather from living through the morning, because the air is started only two hours earlier.
+- **The rainbow is built and checked, but no world uses it yet.**
 
 ### Other limits
 
