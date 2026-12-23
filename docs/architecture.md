@@ -34,17 +34,33 @@ It went better in the language of equations, operators, ports and symmetries. An
 
 It is also the language the physics is written in. That is why one description can serve the person, the AI and the solver, with nothing lost in translation between them. The person’s side of it is to learn to ask for causes instead of shapes.
 
-### What makes a hand-off possible
+### How each point of the design answers the question
 
-| What a newcomer needs | What the design gives |
-| --- | --- |
-| To work on one part without knowing the rest | A declared port is all that two parts share |
-| To know when something is wrong, and where | Each check has limits, and a failure names the part or the join |
-| To trust the numbers already there | Every value has one owner and a source. A value typed in by hand counts as a failure |
-| To take a shortcut without hiding it | A declared scaffold has a name, an off switch and a measured error |
-| To try things cheaply | Cached stages rebuild only what changed, and each has a limit on time and memory |
-| To tell real success from a good look | Measurements are kept out of the solve and compared afterwards |
-| To know how we work | The best practices are written down, with the examples that taught them |
+The points are in the order the design presents them. The last column says how far each one holds today.
+
+**The five rules**
+
+| Design point | How it helps an AI work in the system | Today |
+| --- | --- | --- |
+| **1. A thing has a shape it wants and a place it’s held** | It can describe any new part by filling in the same two things, so it never starts from a blank page. | Works |
+| **2. Parts meet at doorways** | It can work on one part and read only that part and its ports. The rest needn’t fit in its memory. | Works, but few joins have been measured |
+| **3. Where two views overlap, they must agree** | It gets a second opinion on its own work, from a route it didn’t write. | Works where a check was written |
+| **4. Solve only what’s left free** | It has fewer numbers to invent, and so fewer places to be wrong and still look right. | Partly: some values are still typed in |
+| **5. Check against reality afterwards** | It can’t make a result look good by copying the answer. | Works as a rule. The code doesn’t enforce it |
+
+**The pieces**
+
+| Design point | How it helps an AI work in the system | Today |
+| --- | --- | --- |
+| **Ports have no caller** | It doesn’t have to guess who goes first. The order test tells it. | Partly: there is no general joint solve |
+| **A small set of types** | Every part has the same form, so having read one, it can read the next. A type also says what a number means: a motion or a force, and its unit. | Partly: units are recorded, but nothing compares them |
+| **One owner per value** | It can ask where a number came from and get an answer from the code. | Partly: 15 of 30 port values are connected |
+| **Cached stages** | It can try many changes, because each one rebuilds only what depends on it. | Works, if the key was written with care |
+| **Limits on time and memory** | It learns early that a model is wrong, before it spends hours tuning it. | Works: the stage is marked `REDESIGN` |
+| **Four kinds of test** | It is told that it is wrong, by how much and where, without a person reading the code. | Partly: a failure doesn’t stop the run, and nothing runs the tests by itself |
+| **Declared scaffolds** | It can take a shortcut openly, and the next AI can see it, size it and remove it. | Partly: measured by hand, with no type for it yet |
+| **An order for finding causes** | When something fails, it has a list to work down, so it doesn’t patch. | Written down. Nothing makes it follow the list |
+| **One shared basis** | It speaks one language for rock, light, plants and cloth, and what it learns on one can carry to the next. | Partly: the three cases use the form, but not the library |
 
 Physics suits this well. A balance either closes or it doesn’t, whoever wrote the code, so an AI can be told that it is wrong without a person reading every line.
 
