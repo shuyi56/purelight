@@ -2,6 +2,8 @@
 
 Scenes filmed in our own renderers. Nothing is painted on afterwards, and both clips play in real time. Each caption says which physics makes the motion. **Draft** means that what moves isn't on the live page yet. In both clips we chose the camera's place, the date, the hour, the wind and the cloud.
 
+The last step, from light to screen, uses a curve made for a lit room. Our first versions used one made for dark cinemas, which made the contrast too strong. We changed the curve on the finished frames and left the light in the scene as it was.
+
 The pictures below loop with a jump at the end. The video files are smoother, at 24 frames a second.
 
 ## Cherry trees in full bloom
