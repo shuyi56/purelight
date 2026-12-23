@@ -76,9 +76,13 @@ When a check fails, we don’t add a correction to hide the gap. We look for the
 
 ## How the pieces fit
 
-![Two parts meet only at a port, and reality is checked last (how two parts are built, joined and checked)](images/how-the-pieces-fit.png)
+![Every input is a chain that ends at a port (how two parts are built, joined and checked)](images/how-the-pieces-fit.png)
 
-Inputs · Measurements, material properties and design choices, each with one owner and a source\
+Material: rubber · Its mix, layers, heat and wear\
+Derived: softness · Owner: an earlier stage\
+Material: sheet steel · Its grain, coating and thickness\
+Derived: bending stiffness · Owner: an earlier stage\
+One chain for each input. · Each link has one owner · and a source of its own.\
 Part: rubber seal · Rest state: nothing pushing · Cached stages, run in order · Checks on its own output\
 Port: door edge · motion: position, mm · force: push, N\
 Part: door · Rest state: nothing pushing · Cached stages, run in order · Checks on its own output\
@@ -108,12 +112,44 @@ All of these are in the library’s core module.
 | `Field` | A named value with a unit, a coordinate description, and a tag saying whether it is a motion or a force. | A typed schema field |
 | `Port` | The interface to one other part: the motion, the force, how much this side gives, and the checks at the join. | An interface contract |
 | `Promise` and `Tolerance` | A check on the part’s own output, with a warning limit, a failure limit and the source of each number. | An assertion with two severity levels |
-| `Input` | A value the part reads, with its owner. | A config entry with provenance |
+| `Input` | The last link of a chain: a value the part reads, with its owner. | A config entry with provenance |
 | `Ideal` | A real-world measurement to compare with after the run. | A held-out test case |
+
+### Inputs are chains
+
+An input isn’t a number in a settings file. It is a chain that starts at a source, passes through one derivation after another, and ends as a value at a port. Each link has one owner, and reads only the links before it.
+
+```text
+rubber's mix, layers, heat and wear      what the material is
+  -> 50 N squashes a sample 0.5 mm       measured on that rubber
+  -> softness 0.010 mm per N             derived: 0.5 / 50
+  -> how far this seal gives             derived by the seal
+  -> push 400 N, position 4.0 mm         found at the port, with the door
+```
+
+The numbers are those of the example below, and are made up. Three things follow from writing inputs this way:
+
+- **A wrong value can be traced.** Walk back along the chain until a link disagrees with its source.
+- **A change travels by itself.** A new squash test rebuilds every link after it, and nothing before it.
+- **A number with no chain stands out.** If nobody can name the link before it, it was typed in by hand.
+
+### A material is not one thing
+
+“Rubber”, “skin” and “wool” are names, and a name has no stiffness. A material is a chain of its own: what it is made of, how that is layered and in which direction, how much water it holds, how old it is and what has happened to it. Each property comes out of that chain, with its own source.
+
+| Material | What it really is | What comes out |
+| --- | --- | --- |
+| Bark | Ten layers of different ages, each with its own resting length | Where it cracks |
+| Skin | A sheet renewed in about a day, laid down already stretched, more in one direction than the other | Why it stays whole and slightly tight |
+| Wool cloth | Threads in two directions | It is 45 % stiffer to bend along one than along the other |
+| Willow wood | Shoots of different ages, thicknesses and lengths | A young shoot stands, and an old branch hangs |
+| White water | Bubbles, a surface and a bed, seen together | How bright it looks |
+
+So a part never asks for “the stiffness of skin”. It asks for the stiffness of this layer, in this direction, in this state. When a result is wrong, the first question is which layer or which history was left out.
 
 ### One owner per value
 
-Every input names its owner: the shared model, the material table, an earlier stage, or another part through a port. A number typed in by hand is allowed only as a recorded failure, together with the name of whatever should be supplying it.
+Every link in a chain names its owner: the shared model, the material table, an earlier stage, or another part through a port. A number typed in by hand is allowed only as a recorded failure, together with the name of whatever should be supplying it.
 
 This rule finds real bugs. One solver stated the same constraint three times, so 35 equations held only 31 independent facts and the solver failed. Written once, it is 25 equations and 25 facts, and that solve finished in 2.3 seconds.
 
@@ -1527,87 +1563,13 @@ Purelight is implemented as a solver library. This describes the library as it s
 - **Named bends**: breaking a rule on purpose, with the break declared and its effect measured against a run without it.
 - **A live log for long solves**, which would report progress at each step.
 
-#### Failing or weaker than the design
-
-| Gap | What happens today |
-| --- | --- |
-| A failed check doesn’t stop the run | The library prints `STOP`, saves the result and carries on, by an earlier decision to warn and not block. Only a missing partner part raises an error, and the port checker switches that off too. |
-| Contracts aren’t enforced | A part can declare one output and return another. Units and coordinates are recorded, but nothing compares them. |
-| The one-sided shortcut is approved too easily | One side of a join may run first if the other side hardly pushes back. The rule asks for a small push-back and a measured error. The code tests only the push-back. |
-| Most joins are unmeasured | The push-back has been measured at 2 of the 19 ports. Of the 30 values a port should set, 15 are connected. |
-| Hand-typed inputs remain | One of the parts we re-ran still has two, and the library flags both. |
-| One solver isn’t fully determined | The last recorded check found 32 of its 81 unknowns held by no constraint. Its saved result no longer satisfies its constraints and needs solving again. |
-| Some results miss reality | In that same solver the peak force is about 1.3 times the measured value, and the cause is still open. |
-| One moved part doesn’t match its original code | It matched on older inputs. A draft fix repairs the original’s solve, and one difference in the inputs remains. |
-| Files are over budget | One stored mesh is 7.9 MB against a 1 MB limit. |
-| Nothing runs the tests automatically | No automated checks run when the code changes, and no file lists the Python packages the tests need. |
-
-#### How far each design point holds
-
-| Design point | Today |
-| --- | --- |
-| 1. A thing has a shape it wants and a place it’s held | Works |
-| 2. Parts meet at doorways | Works, but few joins have been measured |
-| 3. Where two views overlap, they must agree | Works where a check was written |
-| 4. Solve only what’s left free | Partly: some values are still typed in |
-| 5. Check against reality afterwards | Works as a rule. The code doesn’t enforce it |
-| Ports have no caller | Partly: there is no general joint solve |
-| A small set of types | Partly: units are recorded, but nothing compares them |
-| One owner per value | Partly: 15 of 30 port values are connected |
-| Cached stages | Work, if the key was written with care |
-| Limits on time and memory | Work: the stage is marked `REDESIGN` |
-| Four kinds of test | Partly: a failure doesn’t stop the run, and nothing runs the tests by itself |
-| Declared scaffolds | Partly: measured by hand. The `Bend` type is a proposal, and nothing in the code implements it |
-| An order for finding causes | Written down. Nothing makes anyone follow it |
-| One shared basis | Partly: the three cases use the form, but not the library |
-
-#### Which measurements of a bend exist
-
-| Measurement | Today |
-| --- | --- |
-| The difference at an overlap | Built: checks on each port |
-| The leftover gap round a loop | Built for one solver only |
-| A then B against B then A | Built |
-| The one-sided answer against the joint answer | Built: `shortcut_error`, used only in tests |
-| The difference split by size | Partly built: some tools split by scale, but there is no common report |
-
-Our best example of a bent contract, the ray tracer, meets four of the five points in its pattern. It has measured its errors but has no agreed limit for them, and most of its thresholds are guesses.
-
-### Where a person still had to steer
-
-Much of the code behind these examples, and this document, was written by AI under a person’s direction. The person’s part was not small:
-
-- **Choosing the questions.** A person picked the isle, the lilies and the meadows, and asked what bark has in common with skin.
-- **Setting the rules.** The best practices began as a person’s corrections, many of them made after something had gone wrong.
-- **Judging the look.** Checks passed on results that a person could see were wrong. The final choice between two pictures is still a person’s.
-- **Pointing to the craft.** The engine doesn’t know which craft to study, or that it should.
-
-### The hand-off isn’t finished
-
-Can the system be handed to an AI? Today the answer is: partly. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
-
-We also haven’t measured it. The real test would be to give the library and this document to an AI that has seen neither, ask for a new part, and count how often a person has to step in.
+**The chains are only partly recorded.** The library knows who owns each input a part reads, and which stages came before it. Earlier links, such as how a material’s constant was derived, are mostly written in notes. The material table is still largely a list of named constants, each with a source, and not the layered materials that the design asks for. Skin, for example, still lacks a fibrous layer, and our model makes its wrinkles 3 to 10 times too far apart.
 
 ### It can’t be done fast
 
 A solve is quick: the isle takes 25 seconds. Finding out what to solve isn’t. Each cause has to be found, written, measured and tested against its neighbours, and a missing one shows only when the result comes out wrong. Japan took five rounds of causes, and it still puts a fifth too much land above the sea.
 
 There is no useful shortcut. Tuning the settings moved Japan’s overlap by one point at most. The cases were quick to write up only because their solvers and laws had been built before.
-
-### It is all or nothing
-
-A watch shows this best. A drawer full of well-made wheels tells no time. A watch with one wheel missing isn’t nearly right, because its hands don’t move. The time appears only when the last wheel meshes.
-
-Four things are all or nothing here:
-
-- **The shared form.** Both sides of a join must describe themselves as patterns and amounts, with a matched motion and force. If one side doesn’t, nothing can be composed there, however good the other side is.
-- **The port.** Half a port is no port. If the motion crosses and the force doesn’t, the energy can’t be counted and the push-back is lost.
-- **The causes behind one result.** Without the Izu arc there was no version of central Japan to improve.
-- **The balance.** If one part quietly loses rock or energy, every total after it is wrong.
-
-The effort comes first and the gain comes later. A part that has been moved onto the shared form does nothing new until its neighbour has moved too.
-
-**What isn’t all or nothing** is the order of the work. Parts can be moved one at a time, and each can be checked against its old version. Two of ours match exactly. One join can also be finished and used before the next is begun. A watchmaker works in the same way: each wheel is cut and tested alone, and the watch still tells no time until the train is complete.
 
 ### You can’t break a rule without breaking the system
 
@@ -1616,24 +1578,6 @@ The rules hold each other up. A port is only worth trusting if both sides obey i
 **A rule broken silently breaks the system,** and the result can still look right. This is the worst case, because everything built on it is wrong too, with nothing to say so.
 
 **A declared scaffold is the only safe bend.** The rule is still broken, and the result is still wrong by some amount. The difference is that the break has a name, can be switched off, and has an error that we measured. Our tracer works this way: it takes shortcuts, a slower exact tracer checks it, and we know that one pool comes out 9 % too bright. That is a known fault with a size. It isn’t permission, and the scaffold has to come down or be given an agreed limit before the work counts as finished.
-
-### You have to study the craft
-
-The engine sets only global rules: forces balance, a port carries a motion and its force, nothing is lost, and the order test decides how parts join. They are the same for rock, cloth and water, so they can’t say what makes any one of them special.
-
-Everything particular has to come from the subject:
-
-| What the engine can’t tell you | Who could |
-| --- | --- |
-| Which causes matter | The moss gardener, who sweeps leaves and pulls grass |
-| Which numbers to use, and where they hold | The water gardener, who plants at 0.6 m |
-| Which lengths should be solved for | The tailor, who changes a length to cure a pucker |
-| What belongs to the material and can’t be added afterwards | The arborist, who knows that pruning won’t make a tree weep |
-| What counts as good work | All of them |
-
-Without that study, the engine will solve the wrong problem correctly. Every check passes, because the checks cover only what was put in. A cause that nobody thought of shows up only when the result is compared with the real thing.
-
-The study is slow, it differs for each subject, and we haven’t found a way to automate it. A craft’s rule can also be wrong, or hold only where it was learned, so it goes in as a cause to test.
 
 ### The survey isn’t closed
 
