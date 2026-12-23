@@ -1100,7 +1100,7 @@ A world that is already solved has places, surfaces and light. A ray only asks w
 **Air treats them alike.** Over a distance `s`, air takes a share of each colour and of each pitch by the same law:
 
 ```text
-what is left = what set out × e^(−a s)      a is a number for each colour or pitch
+what is left = what set out × e^(−a s)      a: one per colour or pitch
 ```
 
 Each colour and each pitch loses only its own share and never turns into another. That makes the losses multiply, so the order of two stretches of air makes no difference. It is also why far hills go pale and far thunder goes dull. After 5 km, the air has left 89 % of a rumble at 63 Hz, and about 1 % of a tone at 1,000 Hz (from published losses).
