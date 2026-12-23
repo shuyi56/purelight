@@ -400,6 +400,30 @@ A **digital twin** is a computer model of one real thing, such as a river basin 
 
 We expect the twin to win on the first test, because it is corrected as it goes. The third is the real test of building from causes. If Purelight loses there too, a cause is missing or wrong.
 
+### Writing adapters so physics engines and twins share a language
+
+Physics engines and digital twins each have their own units, grids, time steps and names, so joining two of them usually means custom code for that pair. An **adapter** is a thin layer that translates one engine into the shared language of ports and back. With ten engines, joining every pair takes 45 translators. With a shared language it takes ten adapters.
+
+Each adapter would have to translate five things:
+
+| What differs | What the adapter does |
+| --- | --- |
+| Units and directions | Converts both, and refuses a value that has no unit |
+| Grids | Carries values from one grid to the other without losing mass or energy |
+| Time steps | Agrees on the moments when the two sides exchange values |
+| What is exchanged | Pairs each motion with its force, so the energy crossing the join can be counted |
+| Hidden corrections | Reports when an engine or a twin has adjusted its own state, because that adds or removes energy |
+
+An adapter only translates. If it needs a tuning number to make two engines agree, one of them has a wrong or missing cause.
+
+**The work:** start with two engines that solve the same simple problem, then join a different one to each side of a port. An adapter passes three tests:
+
+1. **Round trip.** A value sent across and back returns unchanged, within a stated error.
+2. **Energy balance.** What leaves one side arrives at the other.
+3. **Swap.** Replacing one engine with another that solves the same physics changes the result by no more than the two engines differ on their own.
+
+The hard case is an engine that shows only its final positions and hides its forces. It can be compared with others, but it can’t be joined both ways until it reports what it pushes with. None of these adapters is written yet.
+
 ### Finding out why it works so well
 
 Most pairs of parts turned out to need no joint solve. We don’t know why yet. These are guesses, each with a test that could prove it wrong:
