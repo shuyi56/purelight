@@ -6,8 +6,6 @@ Purelight is a way to compute how physical things behave when they are joined to
 
 The architecture in one sentence: **describe each part in its own words, agree on what passes between the parts, and don’t type in anything the program can work out.**
 
-The building blocks exist and run. The general step that solves any set of connected parts together is not written, and most parts still carry their own private solver.
-
 The motivation comes first, then the design. Section 1 applies it to procedural generation. Section 2 shows how the same formulas found links between materials that look nothing alike.
 
 ## Motivation: a system you can hand off
@@ -36,48 +34,33 @@ It is also the language the physics is written in. That is why one description c
 
 ### How each point of the design answers the question
 
-The points are in the order the design presents them. The last column says how far each one holds today.
+The points are in the order the design presents them.
 
 **The five rules**
 
-| Design point | How it helps an AI work in the system | Today |
-| --- | --- | --- |
-| **1. A thing has a shape it wants and a place it’s held** | It can describe any new part by filling in the same two things, so it never starts from a blank page. | Works |
-| **2. Parts meet at doorways** | It can work on one part and read only that part and its ports. The rest needn’t fit in its memory. | Works, but few joins have been measured |
-| **3. Where two views overlap, they must agree** | It gets a second opinion on its own work, from a route it didn’t write. | Works where a check was written |
-| **4. Solve only what’s left free** | It has fewer numbers to invent, and so fewer places to be wrong and still look right. | Partly: some values are still typed in |
-| **5. Check against reality afterwards** | It can’t make a result look good by copying the answer. | Works as a rule. The code doesn’t enforce it |
+| Design point | How it helps an AI work in the system |
+| --- | --- |
+| **1. A thing has a shape it wants and a place it’s held** | It can describe any new part by filling in the same two things, so it never starts from a blank page. |
+| **2. Parts meet at doorways** | It can work on one part and read only that part and its ports. The rest needn’t fit in its memory. |
+| **3. Where two views overlap, they must agree** | It gets a second opinion on its own work, from a route it didn’t write. |
+| **4. Solve only what’s left free** | It has fewer numbers to invent, and so fewer places to be wrong and still look right. |
+| **5. Check against reality afterwards** | It can’t make a result look good by copying the answer. |
 
 **The pieces**
 
-| Design point | How it helps an AI work in the system | Today |
-| --- | --- | --- |
-| **Ports have no caller** | It doesn’t have to guess who goes first. The order test tells it. | Partly: there is no general joint solve |
-| **A small set of types** | Every part has the same form, so having read one, it can read the next. A type also says what a number means: a motion or a force, and its unit. | Partly: units are recorded, but nothing compares them |
-| **One owner per value** | It can ask where a number came from and get an answer from the code. | Partly: 15 of 30 port values are connected |
-| **Cached stages** | It can try many changes, because each one rebuilds only what depends on it. | Works, if the key was written with care |
-| **Limits on time and memory** | It learns early that a model is wrong, before it spends hours tuning it. | Works: the stage is marked `REDESIGN` |
-| **Four kinds of test** | It is told that it is wrong, by how much and where, without a person reading the code. | Partly: a failure doesn’t stop the run, and nothing runs the tests by itself |
-| **Declared scaffolds** | It can take a shortcut openly, and the next AI can see it, size it and remove it. | Partly: measured by hand, with no type for it yet |
-| **An order for finding causes** | When something fails, it has a list to work down, so it doesn’t patch. | Written down. Nothing makes it follow the list |
-| **One shared basis** | It speaks one language for rock, light, plants and cloth, and what it learns on one can carry to the next. | Partly: the three cases use the form, but not the library |
+| Design point | How it helps an AI work in the system |
+| --- | --- |
+| **Ports have no caller** | It doesn’t have to guess who goes first. The order test tells it. |
+| **A small set of types** | Every part has the same form, so having read one, it can read the next. A type also says what a number means: a motion or a force, and its unit. |
+| **One owner per value** | It can ask where a number came from and get an answer from the code. |
+| **Cached stages** | It can try many changes, because each one rebuilds only what depends on it. |
+| **Limits on time and memory** | It learns early that a model is wrong, before it spends hours tuning it. |
+| **Four kinds of test** | It is told that it is wrong, by how much and where, without a person reading the code. |
+| **Declared scaffolds** | It can take a shortcut openly, and the next AI can see it, size it and remove it. |
+| **An order for finding causes** | When something fails, it has a list to work down, so it doesn’t patch. |
+| **One shared basis** | It speaks one language for rock, light, plants and cloth, and what it learns on one can carry to the next. |
 
 Physics suits this well. A balance either closes or it doesn’t, whoever wrote the code, so an AI can be told that it is wrong without a person reading every line.
-
-### Where a person still had to steer
-
-Much of the code behind these examples, and this document, was written by AI under a person’s direction. The person’s part was not small:
-
-- **Choosing the questions.** A person picked the isle, the lilies and the meadows, and asked what bark has in common with skin.
-- **Setting the rules.** The best practices began as a person’s corrections, many of them made after something had gone wrong.
-- **Judging the look.** Checks passed on results that a person could see were wrong. The final choice between two pictures is still a person’s.
-- **Pointing to the craft.** The engine doesn’t know which craft to study, or that it should.
-
-### What is still missing
-
-So the answer today is: partly. The hand-off isn’t finished. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
-
-We also haven’t measured it. The real test would be to give the library and this document to an AI that has seen neither, ask for a new part, and count how often a person has to step in.
 
 ## The five rules
 
@@ -222,8 +205,6 @@ A stage over any limit, or one that hasn’t converged, is marked `REDESIGN`. We
 
 You can’t break a rule without breaking the system. Do it silently, and every result built on it is wrong with nothing to say so. The only safe way is to declare it: name the break, make sure it can be switched off, and measure the error it causes. We call that a **bend**. A **scaffold** is a bend that holds something up while the real piece is being built, much like a mock or a feature flag.
 
-The measuring tools below are partly built. A named bend as a type in the library is a proposal, and nothing in the code implements it yet.
-
 ### How a bend differs from a patch
 
 |  | Hidden patch | Declared bend |
@@ -257,13 +238,13 @@ The size would be part of the cache key, so bent and unbent results could never 
 
 Run once with the bend and once without, and compare. If the unbent version can’t run yet, run two sizes of the bend and see how the result moves between them.
 
-| Question | Measurement | Today |
-| --- | --- | --- |
-| Do two parts still agree on what they share? | The difference at their overlap | Built: checks on each port |
-| Does a closed chain still close, such as a linkage that returns to its start? | The leftover gap round the loop | Built for one solver only |
-| Does the order of two steps now matter? | Run A then B, then B then A, and compare | Built |
-| How much does the other side push back? | The one-sided answer against the joint answer | Built: `shortcut_error`, used only in tests |
-| Is the effect broad or local? | The same difference split by size, from the whole object to fine detail | Partly built: some tools split by scale, but there is no common report |
+| Question | Measurement |
+| --- | --- |
+| Do two parts still agree on what they share? | The difference at their overlap |
+| Does a closed chain still close, such as a linkage that returns to its start? | The leftover gap round the loop |
+| Does the order of two steps now matter? | Run A then B, then B then A, and compare |
+| How much does the other side push back? | The one-sided answer against the joint answer |
+| Is the effect broad or local? | The same difference split by size, from the whole object to fine detail |
 
 In the seal example, the bend is “treat the door as rigid”. Its distortion is 20 N on 400 N, or 5 %. With the softer door the same bend costs 70 N on 350 N, or 20 %. The bend didn’t change, but the distortion did, so it has to be measured again whenever a neighbouring part changes.
 
@@ -288,8 +269,6 @@ The pattern works for any part:
 4. **Write down when it tightens again.** The condition must be something the code can test, such as a count of looks.
 5. **Keep the approximation out of the stored data.** The tracer blends only the picture it shows. The stored picture stays unblended, so blur never builds up.
 
-The tracer meets points 1, 2, 4 and 5. On point 3 it has measured errors but no agreed limit, and most of its thresholds are guesses.
-
 The reference needs checking too. The slow tracer once drew that same pool a third to a half too bright, and the fast one exposed the fault because it had been written independently.
 
 ### What we have learned from bending
@@ -297,39 +276,6 @@ The reference needs checking too. The slow tracer once drew that same pool a thi
 - **Releasing a rule can find the faulty one.** When a solver can’t match a measurement, release one group of rules at a time and see which release closes the gap. In one solver, releasing a single rule cut the gap from 11.4° to 1.2°, which showed where to look.
 - **A bend can help for the wrong reason.** In the same solver, releasing a different rule cut the gap to 1.4°, but only by letting a part slide through the surface it should rest on. Always look at how the result moved as well as how far.
 - **Exact removal is achievable.** A recent model change sits behind a switch. With the switch off, the build matches the previous version to the last bit.
-
-## Where it stands today
-
-Purelight is implemented as a solver library. This describes the library as it stood on 23 December 2026. Everything in it is still marked experimental.
-
-### Built and working
-
-- **The library core:** stages, caching, checks, budgets, ports, and solving both sides of a join together. All 75 of its tests pass.
-- **Thirteen part classes** written on it.
-- **Exact ports.** We re-ran two of the parts moved onto the library, and both match their original code with zero difference.
-- **A register of joins** that lists 19 ports and who sets which value.
-
-### Designed but not built
-
-- **The general joint solve.** The library can work out which parts must be solved together, but no function then solves them. The code mentions one called `run_joint`, and it doesn’t exist.
-- **Shared solvers in use.** A common Newton solver and contact solver are written and tested, but no part calls them. All 13 force solves in the project’s register still use private code.
-- **Named bends**: breaking a rule on purpose, with the break declared and its effect measured against a run without it.
-- **A live log for long solves**, which would report progress at each step.
-
-### Failing or weaker than the design
-
-| Gap | What happens today |
-| --- | --- |
-| A failed check doesn’t stop the run | The library prints `STOP`, saves the result and carries on, by an earlier decision to warn and not block. Only a missing partner part raises an error, and the port checker switches that off too. |
-| Contracts aren’t enforced | A part can declare one output and return another. Units and coordinates are recorded, but nothing compares them. |
-| The one-sided shortcut is approved too easily | One side of a join may run first if the other side hardly pushes back. The rule asks for a small push-back and a measured error. The code tests only the push-back. |
-| Most joins are unmeasured | The push-back has been measured at 2 of the 19 ports. Of the 30 values a port should set, 15 are connected. |
-| Hand-typed inputs remain | One of the parts we re-ran still has two, and the library flags both. |
-| One solver isn’t fully determined | The last recorded check found 32 of its 81 unknowns held by no constraint. Its saved result no longer satisfies its constraints and needs solving again. |
-| Some results miss reality | In that same solver the peak force is about 1.3 times the measured value, and the cause is still open. |
-| One moved part doesn’t match its original code | It matched on older inputs. A draft fix repairs the original’s solve, and one difference in the inputs remains. |
-| Files are over budget | One stored mesh is 7.9 MB against a 1 MB limit. |
-| Nothing runs the tests automatically | No automated checks run when the code changes, and no file lists the Python packages the tests need. |
 
 ## When something won’t agree
 
@@ -1442,7 +1388,7 @@ Then run the swap test on every pair that meets.
 
 ## Best practices
 
-These are all our working rules, condensed. An example follows where this document has one. We don’t meet every rule everywhere yet, and “Where it stands today” lists the gaps.
+These are all our working rules, condensed. An example follows where this document has one. Limitations says where we fall short of them.
 
 **If you remember only four:** study the craft before the physics, find the hidden symmetry before you optimise, look for the missing cause before you tune, and measure before you claim.
 
@@ -1512,6 +1458,87 @@ These are all our working rules, condensed. An example follows where this docume
 | **Write down what you learned** | Record what failed and why, which checks caught it, and the evidence against your own claim. |
 
 ## Limitations
+
+The motivation and the design describe an ideal. This section says how far we are from it, and what the approach can’t do.
+
+### Where it stands today
+
+Purelight is implemented as a solver library. This describes the library as it stood on 23 December 2026. Everything in it is still marked experimental.
+
+#### Built and working
+
+- **The library core:** stages, caching, checks, budgets, ports, and solving both sides of a join together. All 75 of its tests pass.
+- **Thirteen part classes** written on it.
+- **Exact ports.** We re-ran two of the parts moved onto the library, and both match their original code with zero difference.
+- **A register of joins** that lists 19 ports and who sets which value.
+
+#### Designed but not built
+
+- **The general joint solve.** The library can work out which parts must be solved together, but no function then solves them. The code mentions one called `run_joint`, and it doesn’t exist.
+- **Shared solvers in use.** A common Newton solver and contact solver are written and tested, but no part calls them. All 13 force solves in the project’s register still use private code.
+- **Named bends**: breaking a rule on purpose, with the break declared and its effect measured against a run without it.
+- **A live log for long solves**, which would report progress at each step.
+
+#### Failing or weaker than the design
+
+| Gap | What happens today |
+| --- | --- |
+| A failed check doesn’t stop the run | The library prints `STOP`, saves the result and carries on, by an earlier decision to warn and not block. Only a missing partner part raises an error, and the port checker switches that off too. |
+| Contracts aren’t enforced | A part can declare one output and return another. Units and coordinates are recorded, but nothing compares them. |
+| The one-sided shortcut is approved too easily | One side of a join may run first if the other side hardly pushes back. The rule asks for a small push-back and a measured error. The code tests only the push-back. |
+| Most joins are unmeasured | The push-back has been measured at 2 of the 19 ports. Of the 30 values a port should set, 15 are connected. |
+| Hand-typed inputs remain | One of the parts we re-ran still has two, and the library flags both. |
+| One solver isn’t fully determined | The last recorded check found 32 of its 81 unknowns held by no constraint. Its saved result no longer satisfies its constraints and needs solving again. |
+| Some results miss reality | In that same solver the peak force is about 1.3 times the measured value, and the cause is still open. |
+| One moved part doesn’t match its original code | It matched on older inputs. A draft fix repairs the original’s solve, and one difference in the inputs remains. |
+| Files are over budget | One stored mesh is 7.9 MB against a 1 MB limit. |
+| Nothing runs the tests automatically | No automated checks run when the code changes, and no file lists the Python packages the tests need. |
+
+#### How far each design point holds
+
+| Design point | Today |
+| --- | --- |
+| 1. A thing has a shape it wants and a place it’s held | Works |
+| 2. Parts meet at doorways | Works, but few joins have been measured |
+| 3. Where two views overlap, they must agree | Works where a check was written |
+| 4. Solve only what’s left free | Partly: some values are still typed in |
+| 5. Check against reality afterwards | Works as a rule. The code doesn’t enforce it |
+| Ports have no caller | Partly: there is no general joint solve |
+| A small set of types | Partly: units are recorded, but nothing compares them |
+| One owner per value | Partly: 15 of 30 port values are connected |
+| Cached stages | Work, if the key was written with care |
+| Limits on time and memory | Work: the stage is marked `REDESIGN` |
+| Four kinds of test | Partly: a failure doesn’t stop the run, and nothing runs the tests by itself |
+| Declared scaffolds | Partly: measured by hand. The `Bend` type is a proposal, and nothing in the code implements it |
+| An order for finding causes | Written down. Nothing makes anyone follow it |
+| One shared basis | Partly: the three cases use the form, but not the library |
+
+#### Which measurements of a bend exist
+
+| Measurement | Today |
+| --- | --- |
+| The difference at an overlap | Built: checks on each port |
+| The leftover gap round a loop | Built for one solver only |
+| A then B against B then A | Built |
+| The one-sided answer against the joint answer | Built: `shortcut_error`, used only in tests |
+| The difference split by size | Partly built: some tools split by scale, but there is no common report |
+
+Our best example of a bent contract, the ray tracer, meets four of the five points in its pattern. It has measured its errors but has no agreed limit for them, and most of its thresholds are guesses.
+
+### Where a person still had to steer
+
+Much of the code behind these examples, and this document, was written by AI under a person’s direction. The person’s part was not small:
+
+- **Choosing the questions.** A person picked the isle, the lilies and the meadows, and asked what bark has in common with skin.
+- **Setting the rules.** The best practices began as a person’s corrections, many of them made after something had gone wrong.
+- **Judging the look.** Checks passed on results that a person could see were wrong. The final choice between two pictures is still a person’s.
+- **Pointing to the craft.** The engine doesn’t know which craft to study, or that it should.
+
+### The hand-off isn’t finished
+
+Can the system be handed to an AI? Today the answer is: partly. A failed check prints a warning and lets the run go on. A part can declare one output and return another. No tests run by themselves when the code changes. An AI can walk past each of these without noticing.
+
+We also haven’t measured it. The real test would be to give the library and this document to an AI that has seen neither, ask for a new part, and count how often a person has to step in.
 
 ### It can’t be done fast
 
