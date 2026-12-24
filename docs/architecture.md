@@ -668,15 +668,17 @@ Salt is the odd one. The loops looked closed without it, and we found it by aski
 
 Parting and meeting isn’t special to this shore. On six other islands and a plain round one, the current parted once and met once in all 64 cases we checked. How much more water turns one way than the other grows with how long the island is for its width: 1 % for the round one, 13 % for Turtle Island, and 31 % for one nearly four times as long as it is wide.
 
-**A first test on a real sea.** We gave a simpler form of the equation the measured sea bed off Japan’s Pacific coast, and the tide’s height along the open edge as satellites see it. It carries the tide alone, without the water’s own momentum. Seven harbour gauges were read only after the solve:
+**A first test on a real sea.** We gave a simpler form of the equation the measured sea bed off Japan’s Pacific coast, and the tide’s height along the open edge as satellites see it. It carries the tide alone, without the water’s own momentum, and adds the moon’s direct pull and the weight of the ocean’s own tide. Seven harbour gauges were read only after the solve:
 
 | Height of the tide | Miss at Choshi | Miss at the other six harbours |
 | --- | --- | --- |
-| The equation | 0.6 cm | 1.2 to 3.2 cm |
+| The equation | 0.8 cm | 0.8 to 2.7 cm |
 | The edge tide spread inward, with no equation | 3.0 cm | 1.8 to 4.9 cm |
-| The equation, with the earth not turning | 3.5 cm | Not compared |
+| The equation, with the earth not turning | 3.4 cm | Not compared |
 
-The equation came closer at all seven. The earth’s turning does the work here, by holding the tide against the coast. The 0.6 cm is partly luck. Adding the moon’s direct pull, which the equation leaves out, moves Choshi 1.5 cm the wrong way, so we trust the match to 1 or 2 cm.
+The equation came closer at all seven. The earth’s turning does the work here, by holding the tide against the coast. The match at Choshi is good to about 1 cm, which is how far it moves when the map is made larger or smaller.
+
+One guess showed itself here too. With the moon’s direct pull added, Choshi got worse, from 0.5 to 1.5 cm on a coarser map. The cause was the ocean’s own weight, which we had entered as a guessed 9 %. Added up from the whole ocean’s tide instead, it brought Choshi to 0.8 cm, and the seven harbours came closer on average than with neither.
 
 **How far to trust it.** Through a common day’s tide, every loop closes to 3 % or better in all twelve hours. The current still shifts by 1 to 4 % each half hour, because the eddies move. Limitations lists what is guessed and what is still open.
 
@@ -1775,7 +1777,7 @@ So ray tracing hasn’t yet been run together with the other three, and the orde
 
 - **The flood doesn’t fully settle.** With the rivers in flood and a tide running, nine of the twelve hours close. The other three are still open by 17 to 81 %. Without a tide, the flood shifts by about 10 % each half hour.
 - **Japan’s once-a-day tide is missing.** The solver knows only the tide that comes twice a day. On Japan’s Pacific coast the once-a-day part is about as large.
-- **Only the tide’s height has met a real sea.** That test used a simpler form, not the full solver, whose tide hasn’t run on that coast yet. At one harbour the moon’s part is 3.8 cm too low, and we can’t explain it. We found no measured current to compare with, so currents, waves, rivers and salt are untested.
+- **Only the tide’s height has met a real sea.** That test used a simpler form, not the full solver, whose tide hasn’t run on that coast yet. At one harbour the moon’s part is 3.6 cm too low, and we can’t explain it. We found no measured current to compare with, so currents, waves, rivers and salt are untested.
 - **Some inputs are guessed:** the speed and direction of the tidal current offshore, and how deep the surf stirs river water into the sea. The second matters most. It changes the current near shore by 23 to 51 %.
 - **The waves don’t feel the current.** They push it, but it doesn’t yet bend or stop them.
 - **It isn’t in the walkable world yet.** The picture is a map of the solve.
