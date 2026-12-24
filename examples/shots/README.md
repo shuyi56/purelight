@@ -1,6 +1,12 @@
 # Shots
 
-Scenes photographed in our own renderers. Nothing is painted on afterwards. Each caption says which physics makes the picture. **Draft** means that the scene, or the light in it, isn't on the live page yet. In every scene we chose the camera's place, the date and the hour.
+Scenes photographed in our own renderers. Nothing is painted on afterwards. Each caption says which physics makes the picture. **Draft** means that the scene, or the light in it, isn't on the live page yet. In every photographed scene we chose the camera's place, the date and the hour.
+
+## Turtle Island from above
+
+![Turtle Island from above: grey hills in a blue sea of fine flow lines, with gold river water along the shore, a spit and bay at the left, and lines meeting in a seam at the right](turtle-island-from-above.jpg)
+
+**Draft.** A map of the solved sea, not a view from a camera, with north at the top. Every line follows the solved current. Blue is sea, gold is river water, and brighter means faster. Waves, wind, rivers, salt and the ocean outside push on one current, solved together. Nobody drew the seam where the sea meets again on the right, the two small eddies behind it, or the river splitting at its mouth on the left. We set a common day's wind, waves and rivers. No tide is in the picture, and the flow still shifts by 1 to 4 % each half hour.
 
 ## Cherry trees by the stream
 
