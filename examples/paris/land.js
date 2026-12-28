@@ -7,17 +7,21 @@ const V = { yaw: -.2, tilt: .86, far: 16, x: .35, z: .3, y: 0, lens: .31 }, HOME
 const S = { look: 0, ex: 6, day: .84, month: 7, only: 0, water: true };
 let site = null, LIM = { tilt: [.12, 1.55], far: [1.1, 26], x: 6, z: 6 };          // the cathedral's ground, when it is what is shown (site.js)
 const LAND = LIM, here = () => site || { w: W1, h: H1, Z, ex: S.ex, z: buf.z, s: buf.s, f: buf.f, top: 4810 };
-let grain = .6, last = 0, was = false, stir = -1e9, rest = 0, D, Z, W1, H1, lut, busy = 0, dirtySun = true, glide = null;
+const air = AIR(gl); let grain = .6, last = 0, was = false, stir = -1e9, rest = 0, D, Z, W1, H1, lut, busy = 0, dirtySun = true, glide = null;
 
 const FIELD = `uniform highp sampler2D uZ;uniform vec2 uN;uniform float uEx;
 vec2 uvOf(vec2 p){return p/uN*100.+.5;}
 float hAt(vec2 p){return textureLod(uZ,uvOf(p),0.).r*uEx*1e-5;}`;            // metres to units, stretched
 const HEAD = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
+${DAYLIGHT}
 `;
 const LIGHT = `uniform vec3 uSun;uniform float uOpen;
-vec3 lit(vec3 a,vec3 n,float sun,float sky){return a*(vec3(1.,.93,.82)*2.1*max(dot(n,uSun),0.)*sun+vec3(.62,.74,.95)*.85*sky*(.6+.4*n.y));}
-vec3 show(vec3 c){c=c*uOpen;c=c*(1.+c*.12)/(1.+c*.72);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+${AIRLAW}
+vec3 plainly(vec3 a,vec3 n,float sun,float sky){return a*(dSun.rgb*max(dot(n,uSun),0.)*sun+dayOn(n)*sky);}
+// rain darkens what it wets, a wall about half as much as level ground; snow lies on what is less steep than 63 degrees and open to the sky
+vec3 lit(vec3 a,vec3 n,float sun,float sky){if(dWx.x+dWx.y>0.){a=dayWet(a,dWx.x*mix(.3,1.,smoothstep(.2,.7,n.y)));a=mix(a,vec3(.86,.88,.9),dWx.y*smoothstep(.45,.8,n.y)*smoothstep(.15,.6,sky));}return plainly(a,n,sun,sky);}
+vec3 show(vec3 c){c=dayAir(c);c=c*uOpen;c=c*(1.+c*.12)/(1.+c*.72);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 
 // begun without waiting: all are made side by side while the page works on, and each is asked for its numbers when it is first drawn with (the cathedral test page's `later`)
 const spare = gl && gl.getExtension('KHR_parallel_shader_compile'), begun = new Set();
@@ -224,7 +228,7 @@ function draw() {
   if (glide) { const t = Math.min(1, (performance.now() - glide.t) / glide.ms), e = t * t * (3 - 2 * t); for (const k in glide.b) V[k] = glide.a[k] + (glide.b[k] - glide.a[k]) * e; if (t < 1) ask(); else glide = null; }
   if (FOOT.on && FOOT.move(performance.now())) { stir = performance.now(); ask(); }
   // while it moves the picture is drawn as finely as keeps ten a second, and never finer than .6
-  const moves = !!glide || performance.now() - stir < 150, quick = moves && !same, now = performance.now(), gone = now - last; last = now; if (quick && gone < 2000 && was) grain = Math.min(.6, Math.max(.3 / Math.min(devicePixelRatio || 1, 2), grain * Math.min(1.1, Math.max(.7, Math.sqrt(80 / gone))))); was = quick;
+  const moves = !!glide || performance.now() - stir < 150, quick = moves && !same, now = performance.now(), gone = now - last; last = now; if (quick && gone < 2000 && was) grain = Math.min(gone < 30 || grain > .6 && gone < 45 ? 1 : .6, Math.max(.3 / Math.min(devicePixelRatio || 1, 2), grain * Math.min(1.1, Math.max(.7, Math.sqrt(80 / gone))))); was = quick;
    if (quick) { clearTimeout(rest); rest = setTimeout(ask, 180); }
   const area = cv.clientWidth * cv.clientHeight, most = Math.min(devicePixelRatio || 1, 2), dpr = quick ? most * grain : Math.min(most, Math.sqrt(room / area)), begun_ = now, w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   if (site) { site.trees.month = S.month; site.trees.take(); }
@@ -232,6 +236,7 @@ function draw() {
   if (dirtySun) { dirtySun = false; shade(sun); if (!site) { buf.cast = false; CITY.old = true; } gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   if (quick && !site && S.look === 0 && !buf.cast) { buf.cast = true; buf.swift.cast(sun, buf.plants); }
   if (!quick) smooth(w, h); gl.viewport(0, 0, w, h); const bg = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(v => v / 255); gl.clearColor(...(site ? site.sky(eye, M, sun, quick) : bg.slice(0, 3)), 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  air.set(sun, M, eye, h, !!site, !!site && site.inside_); air.fall(!!site && !site.inside_, M, eye); if (site && !site.inside_) air.dome({ prog, common, vao, LIGHT }, M);
   if (site) { site.look = [V.x, V.z]; site.draw(M, sun, eye, quick, h); if (!quick) { settle(w, h); grow(area, most, begun_); } return lay(); }
   common(wall, sun); gl.bindVertexArray(buf.wall); gl.uniform1f(wall.u.uFlat, 0); gl.drawArrays(gl.TRIANGLES, 0, buf.wn);
   const high = here().top * S.ex * 1e-5 + .07, px = h * M.f / 2; if (quick && S.look === 0) buf.swift.plants(sun, M, eye, high, px, buf);          // before the ground, which then need not be worked out where they stand
@@ -264,7 +269,7 @@ const CITY = {
   under(p, wide = .02) { const c = this.at(); return Math.abs(p[0] - c[0]) < this.half[0] + wide && Math.abs(p[1] - c[1]) < this.half[1] + wide; },
   // its river lies level, just over the highest ground under it
   floor() { if (!this.hi) { this.hi = 0; const c = this.at(); for (let x = -.68; x <= .68; x += .01) for (let z = -.54; z <= .54; z += .01) this.hi = Math.max(this.hi, hAt(c[0] + x, c[1] + z)); } return this.hi * S.ex * 1e-5 + .001; },
-  load() { return this.wait = this.wait || window.SITE({ gl, prog, tex, store, vao, pixels, wall, FIELD, LIGHT, common, ask, made: made_ }).then(m => { made = m; for (const [t, x, z] of m.tags) { const s = document.createElement('span'); s.textContent = t; $('names').append(s); tags.push({ s, p: [x, z], in_: true }); } this.ready = this.old = true; ask(); setTimeout(bay, 50); return m; }, e => { this.wait = null; throw e; }); },
+  load() { return this.wait = this.wait || window.SITE({ gl, prog, tex, store, vao, pixels, wall, FIELD, LIGHT, common, ask, made: made_, air }).then(m => { made = m; for (const [t, x, z] of m.tags) { const s = document.createElement('span'); s.textContent = t; $('names').append(s); tags.push({ s, p: [x, z], in_: true }); } this.ready = this.old = true; ask(); setTimeout(bay, 50); return m; }, e => { this.wait = null; throw e; }); },
   // the eye, the matrix and the field of the model for as long as `f` runs
   as(f) {
     const keep = [M, eye], c = this.at(), s = this.s, y = this.floor(), T = new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, c[0], y, c[1], 1]), m = mul(M, T); for (let i = 0; i < 16; i++) m[i] /= s;          // one matrix is another times any number: this way a depth is in the model's units
@@ -379,11 +384,13 @@ const say = k => { if (!k[3]) return 'No rock on the map.'; const n = { 'impure 
 
 // ---------- the panel
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const words = () => { $('ex-o').textContent = S.ex === 1 ? 'true' : `× ${S.ex}`; const m = Math.round(clock().hr * 4) * 15; $('hr-o').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; $('mo-o').textContent = MONTHS[S.month - 1]; $('paris').setAttribute('aria-pressed', S.only > 0); };
+const words = () => { $('ex-o').textContent = S.ex === 1 ? 'true' : `× ${S.ex}`; const m = Math.round(clock().hr * 4) * 15; $('hr-o').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; $('mo-o').textContent = MONTHS[S.month - 1]; $('wx-o').textContent = air.KINDS[air.kind].name; $('paris').setAttribute('aria-pressed', S.only > 0); };
 document.querySelectorAll('[name=look]').forEach(r => r.addEventListener('change', () => { S.look = +r.value; S.only = 0; words(); ask(); }));
 $('ex').addEventListener('input', e => { S.ex = +e.target.value; dirtySun = true; words(); ask(); });
 $('hr').addEventListener('input', e => { S.day = +e.target.value; dirtySun = true; words(); ask(); });
-$('mo').addEventListener('input', e => { S.month = +e.target.value; dirtySun = true; words(); ask(); month(S.month).catch(() => { $('read').textContent = 'That month could not be loaded. Move the slider again to retry.'; }); });
+// it snows on Paris from November to March: snow asked for in summer brings January, and a warm month turns snow to rain
+$('wx').addEventListener('input', e => { air.kind = +e.target.value; if (air.kind === 4 && S.month > 3 && S.month < 11) FRANCE.pick(1); dirtySun = true; words(); ask(); });
+$('mo').addEventListener('input', e => { S.month = +e.target.value; if (air.kind === 4 && S.month > 3 && S.month < 11) { air.kind = 3; $('wx').value = 3; } dirtySun = true; words(); ask(); month(S.month).catch(() => { $('read').textContent = 'That month could not be loaded. Move the slider again to retry.'; }); });
 $('water').addEventListener('change', e => { S.water = e.target.checked; ask(); }); $('tags').addEventListener('change', ask);
 $('paris').addEventListener('click', () => { S.only = S.only ? 0 : 1; if (S.only) { S.look = 1; $('look-rock').checked = true; const p = place(2.7, 49.0); go({ yaw: -.2, tilt: .95, far: 5.2, x: p[0], z: p[1] }); $('read').textContent = 'Gold: limestone 56 to 34 million years old. Lutetian stone, 48 to 41 million, is part of it; this map does not split them.'; } words(); ask(); });
 $('home').addEventListener('click', () => { S.only = 0; words(); $('read').textContent = 'Tap the land for its height and rock.'; go({ ...HOME }); });

@@ -43,7 +43,7 @@ glass_(){const T=this,g=gl,o={canvas:cv,get drawingBufferWidth(){return g.drawin
         const at = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), was = gl.getParameter(gl.VIEWPORT), [k2, E, W] = seat(view, place, eye);
         const q = [0, 1, 3].map(i => W[4 + i] * 26 + W[8 + i] * 45 + W[12 + i]), r = 95 * Math.sqrt(k2) * view.f; if (q[2] < -95 * Math.sqrt(k2) || Math.abs(q[0]) > q[2] + r || Math.abs(q[1]) > q[2] + r) return;
         within(() => { g.bindFramebuffer(g.FRAMEBUFFER, at); g.viewport(...was); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.colorMask(true, true, true, true); for (const n of ['SCISSOR_TEST', 'STENCIL_TEST', 'CULL_FACE']) g.disable(g[n]);
-          const few = quick || r / q[2] * was[3] * .5 < 150; church.held = !few; church.draw(W, ONE, E, light, few); });          // from so far that it is under 150 points tall, its few large stones say as much
+          const few = quick || r / q[2] * was[3] * .5 < 150; church.held = !few; church.steady = true; church.keen = was[3] > 1.24 * Math.min(devicePixelRatio || 1, 2) / 2 * cv.clientHeight; church.distant = few && !quick || r / q[2] * was[3] * .5 < 150; church.draw(W, ONE, E, light, few); });          // moving or at rest it is the same stones; from so far that it is under 150 points tall, its few large ones say as much
       } };
   }
 };

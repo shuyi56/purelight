@@ -34,7 +34,7 @@ ${RAY}void main(){vec4 C=uSlate.a>0.?uSlate:vC;vec3 n=normalize(vN);if(dot(n,uEy
  vec2 s=texture(uS,uvOf(vW.xz+n.xz*.015)).rg;s.r=dot(n,uSun)<=0.?0.:sunny(vW+n*.012);
  if(wall){float g=textureLod(uZ,uvOf(vW.xz+n.xz*.02),0.).r*.01;o=vec4(show(lit(C.rgb,n,s.r,mix(s.g,1.,clamp((vW.y-g)/max(-C.a-g,.01),0.,1.))*.75)),1.);return;}
  vec3 a=C.rgb,e,u;float turn=round(atan(n.z,n.x+1e-6)/.0873)*.0873;e=vec3(sin(turn),0.,-cos(turn));u=normalize(cross(n,e));vec2 m=vec2(dot(vW,e),dot(vW,u))*100.;
- if(C.a>3.5){float c=max(dot(normalize(uEye-vW),n),0.);o=vec4(show(mix(lit(vec3(.03),n,s.r,1.),vec3(.62,.74,.95)*.85,.04+.96*pow(1.-c,5.))),1.);return;}
+ if(C.a>3.5){float c=max(dot(normalize(uEye-vW),n),0.);o=vec4(show(mix(plainly(vec3(.03),n,s.r,1.),mix(dG.rgb,dayLook(vec3(0.,.3,0.)),.6),.04+.96*pow(1.-c,5.))),1.);return;}
  if(n.y<.999){if(C.a<.5){float x=m.x/.65;a*=1.-.4*joint(x,.05/.65,fwidth(x));}else if(C.a<1.5)a*=stones(m,vec2(.22,.11),.004);}          // seams run by the nearest 5 degrees, so that the triangles of one slope, rounded to a centimetre, share their lines. Zinc: a batten every .65 m, the sheet's width (Culture ministry's record of the Paris zinc roofers); slate: courses of .11 m
  o=vec4(show(lit(a,n,s.r,1.)),1.);}`);
   const all = [steep, rest, small], from = [0, steep.length, steep.length + rest.length], I = new Uint32Array(steep.length + rest.length + small.length); all.forEach((l, k) => I.set(l, from[k])); const v = vao(pr, [['aP', store(new Float32Array(P)), 3, gl.FLOAT, 0, 0], ['aC', store(new Float32Array(C)), 4, gl.FLOAT, 0, 0], ['aN', store(new Float32Array(N)), 3, gl.FLOAT, 0, 0]], I);

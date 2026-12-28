@@ -25,10 +25,10 @@ window.TREES = async ({ gl, prog, tex, store, vao, FIELD, LIGHT, SUNLINE, common
   // yellow .51 .328 .016 (USGS spectral library; all from the garden's table). A leaf is lit by what the leaf before it lets by: exp(-.5 x leaf area on the way), the garden's own law, with the crown an egg
   const CROWN = `uniform vec4 uForm;uniform vec2 uLeaf;uniform vec3 uBark;
 float way(vec3 p,vec3 d){vec3 s=vec3(uForm.x,uForm.x,uForm.y),a=(p-vec3(0.,0.,uForm.z))/s,b=d/s;float A=dot(b,b),B=dot(a,b),C=min(dot(a,a)-1.,0.);return (-B+sqrt(max(B*B-A*C,0.)))/A;}
-vec3 crown(vec3 p,vec3 n,float leaf,vec3 sun,vec3 eye,float open){float D=uForm.w*uLeaf.x*.5,T=exp(-D*way(p,sun)),S=.3+.7*exp(-D*way(p,vec3(0.,0.,1.)));vec3 day=vec3(1.,.93,.82)*2.1*T*open,sky=vec3(.62,.74,.95)*.85*S;
+vec3 crown(vec3 p,vec3 n,float leaf,vec3 sun,vec3 eye,float open){float D=uForm.w*uLeaf.x*.5,T=exp(-D*way(p,sun)),S=.3+.7*exp(-D*way(p,vec3(0.,0.,1.)));vec3 day=dSun.rgb*T*open,sky=dSky.rgb*S;
  if(leaf<.5){return uBark*(day*max(dot(n,sun),0.)+sky*(.6+.4*n.z));}
  float c=clamp(dot(sun,eye),-1.,1.),b=3.14159-acos(c),q=sqrt(1.-c*c);vec3 R=mix(vec3(.063,.092,.041),vec3(.51,.328,.016),uLeaf.y),L=mix(vec3(.033,.062,.011),vec3(.47,.29,.01),uLeaf.y);
- return day*2./9.42478*(R*(q-b*cos(b))+L*(q+(3.14159-b)*cos(b)))+sky*.5*(R+L);}
+ return day*2./9.42478*(R*(q-b*cos(b))+L*(q+(3.14159-b)*cos(b)))+sky*.5*(R+L)+dWx.y*.5*S*(dSky.rgb+dSun.rgb*.5)*smoothstep(.45,1.,S);}
 `, SHOOT = `bool gap(vec3 u,float up){if(u.x>5.)return false;if(u.z>=up)return true;vec2 q=vec2(fract((u.x*.5+.5)*4.)-.5,abs(u.y)-.5)/vec2(.36,.4);return dot(q,q)>1.;}`;   // a card is a shoot: four pairs of leaves that fill .45 of it, as the garden counts them
   const RAY = `uniform vec3 uSun;uniform sampler2D uAll;uniform float uCity;
 ${SUNLINE}vec3 turnIn(vec3 v,float a){float c=cos(a),s=sin(a);v=vec3(v.x,-v.z,v.y);return vec3(c*v.x+s*v.y,-s*v.x+c*v.y,v.z);}vec3 turnOut(vec3 v,float a){float c=cos(a),s=sin(a);v=vec3(c*v.x-s*v.y,s*v.x+c*v.y,v.z);return vec3(v.x,v.z,-v.y);}

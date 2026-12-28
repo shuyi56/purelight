@@ -36,7 +36,7 @@ window.FACADES = ({ gl, prog, store, vao, FIELD, LIGHT, common }, { w, h, Z }, {
     const pr = prog(`in vec3 aP,aN;in float aS;in vec4 aF;in vec2 aG;uniform mat4 uM;out vec3 vW;out float vS;flat out vec3 vN;flat out vec4 vF;flat out vec2 vG;void main(){vW=aP;vN=aN;vS=aS;vF=aF;vG=aG;gl_Position=uM*vec4(aP,1.);}`,
       `${FIELD}${LIGHT}${STONES}in vec3 vW;in float vS;flat in vec3 vN;flat in vec4 vF;flat in vec2 vG;uniform sampler2D uS,uAll;uniform vec3 uC,uOak,uIron,uEye;uniform bool uQuick;out vec4 o;
 ${RAY}${BARS}float in1(float v,float a,float b,float f){return clamp((min(v+.5*f,b)-max(v-.5*f,a))/f,0.,1.);}
-vec3 pane(vec3 n,vec3 to,float sun){return mix(lit(vec3(.03),n,sun,.6),vec3(.62,.74,.95)*.85,.04+.96*pow(1.-max(dot(to,n),0.),5.));}
+vec3 pane(vec3 n,vec3 to,float sun){return mix(plainly(vec3(.03),n,sun,.6),mix(dG.rgb,dayLook(vec3(0.,.3,0.)),.6),.04+.96*pow(1.-max(dot(to,n),0.),5.));}
 float up2=1e3,up5=1e3;
 // sun a balcony takes from a spot on the wall, or q metres behind it
 float free(float s,float y,float q,vec3 sun,float f){float o=1.;for(int i=0;i<2;i++){float Y=(i==0?up2:up5)-.21;if(Y>900.||y>Y||sun.z<.02)continue;float t=(Y-y)/max(sun.y,.02),x=s+sun.x*t;o*=1.-in1(t*sun.z-q,-1.,.8,max(f,.02)*sun.z/max(sun.y,.02))*in1(x,.35,vF.x-.35,.05);}return o;}
