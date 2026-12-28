@@ -80,6 +80,7 @@ void main(){vec2 q=uvOf(vP);if(textureLod(uAll,q,0.).r-textureLod(uZ,q,0.).r>2.)
     if (quick) return; const by = kinds.map(() => 0); for (const t of list) if (Math.hypot(t.x - eye[0], t.y - eye[1], t.z - eye[2]) < near + .2) by[t.k]++; if (!by.some(v => v)) return;
     first(whole); kinds.forEach((K, k) => { if (!by[k]) return; look(whole, K); gl.uniform1f(whole.u.uUp, up(K)); gl.bindVertexArray(K.whole); gl.drawElementsInstanced(gl.TRIANGLES, K.n, gl.UNSIGNED_INT, 0, where[k][1]); });
   };
+  me.up = () => [now(), YELLOW[me.month - 1]];
   me.say = (x, z) => { let b = null, l = 9; for (const t of list) { const q = Math.hypot(t.x - x, t.z - z) * 100 / t.r; if (q < 1 && q < l) { l = q; b = t; } } if (!b) return ''; const s = T.species[b.sp]; return s ? `${/^[aeiou]/.test(s) ? 'An' : 'A'} ${s}, ${Math.round(b.h)} m tall.` : `A tree, ${Math.round(b.h)} m tall. The city's list does not name it.`; };
   return me;
 };

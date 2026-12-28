@@ -12,8 +12,9 @@ the whole of France. It needs a browser with WebGL 2.
 "Sources" at the foot of the page lists every source, what was measured and what was guessed. Data under a licence that asks for credit:
 
 - IGN laser survey, BD TOPO and air photos: Licence Ouverte 2.0.
-- Trees and parks of the City of Paris, and the lines of the cathedral's bays from © OpenStreetMap contributors: Open Database License
-  (ODbL). The files made from them, `trees.json`, `trees.bin.png`, `lawn.webp` and `site.json`, are offered under the same licence.
+- Trees, parks, pavements and planted beds of the City of Paris, and the lines of the cathedral's bays from © OpenStreetMap
+  contributors: Open Database License (ODbL). The files made from them, `trees.json`, `trees.bin.png`, `lawn.webp`, `square.json`,
+  `square.webp` and `site.json`, are offered under the same licence.
 - Rocks: BRGM geological map through Macrostrat, CC BY 4.0, changed.
 - Plants: CORINE Land Cover 2018, European Union, Copernicus Land Monitoring Service, changed.
 - Relief: Mapzen terrain tiles (SRTM and other surveys; EU-DEM produced using Copernicus data, European Union), averaged to 1 km.
