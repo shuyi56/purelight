@@ -376,7 +376,7 @@ world = solve(seed, causes, laws)
 Each law is a **solver**, a program that works out one kind of physics. Two solvers meet at a **port**, which passes one matched pair between them: a motion and a force. Four rules follow.
 
 1. **Only the seed and the causes are kept.** Everything else is cache. Delete it and it grows back the same. We solved the isle in Case 1 twice, and the two results matched to the last bit (measured).
-2. **A new world is a new seed or a new cause, never new code.** The isle and Japan run on the same land solver with different causes.
+2. **A new world is a new seed or a new cause, never new code.** The volcanic isle and Japan run on the same land solver with different causes.
 3. **Constraints compose.** Adding one is adding a part with ports. If its effect commutes with the others, meaning the order makes no difference, it can go in anywhere. If not, the order or a joint solve is part of the design.
 4. **Structure comes from the solve.** The start is bland on purpose. If a valley or a pattern had to be typed in, a cause is missing.
 
@@ -442,7 +442,7 @@ The three cases below use this formulation. They differ only in what the causes 
 
 The rules came out of building things, and three cases shaped them most:
 
-1. **An isle and Japan** show how physics is composed, one constraint at a time.
+1. **Two isles and Japan** show how physics is composed, one constraint at a time.
 2. **Water lilies** add light, and the person who looks at it.
 3. **Meadows** add living things, over years and over generations.
 
@@ -454,18 +454,18 @@ Each number carries a label where it matters:
 - **Slow machine:** a time taken on a computer with no graphics chip. Only the ratio is useful.
 - **Estimated:** it depends on an input we inferred or guessed.
 
-We ran the isle, Japan and the checks on light in the basis section again for this document. The other figures were recorded as the work was done.
+We ran the volcanic isle, Japan and the checks on light in the basis section again for this document. The other figures were recorded as the work was done.
 
 #### The six claims, answered by each example
 
 Every example answers every claim. **Shown** means we ran it and measured it. **Partly** means that some of it was run, or that some of it was set by us. **Not shown** means the example gives no support.
 
-| Claim | Isle and Japan | Water lilies | Meadows |
+| Claim | Isles and Japan | Water lilies | Meadows |
 | --- | --- | --- | --- |
-| **1. Physics is easy to compose** once every part has the same form. | **Shown.** Joining eruptions to rain added one term to one equation. | **Shown.** The surface splits light into two shares that add up to 1. No new law was needed. | **Shown.** Shade and wet ground multiply. No new law was needed. |
-| **2. The order test says how to join two parts.** | **Shown.** Of 148 pairs, 96 can run in any order and 52 run one way. | **Partly.** The eye can come last, but the eye’s own steps have a fixed order. | **Partly.** Shade and wet can swap. Eating can’t, so each day is split into eight turns. |
-| **3. Structure comes from causes,** and nobody draws it. | **Shown** for the valleys and central mountains. Japan’s arc is set by us. | **Partly.** Far blue, near dark and long streaks came out. We set where the lilies stand. | **Partly.** A late-flowering race came out. We chose the eight kinds of plant. |
-| **4. A wrong result means a missing cause,** not a wrong setting. | **Shown.** Tuning moved Japan’s overlap by a point at most. Adding the Izu arc made its central mountains. | **Shown.** Correcting one part of white water made it worse. Treating three parts as one cut the error from 0.104 to 0.023. | **Partly.** Grazers of 277 tonnes pointed to a missing cost. Hunters still die out, and we don’t know why. |
+| **1. Physics is easy to compose** once every part has the same form. | **Shown.** Joining eruptions to rain added one term to one equation. Salt added one to the sea. | **Shown.** The surface splits light into two shares that add up to 1. No new law was needed. | **Shown.** Shade and wet ground multiply. No new law was needed. |
+| **2. The order test says how to join two parts.** | **Shown.** Of 148 pairs, 96 can run in any order and 52 run one way. The pushes on the sea need one joint solve. | **Partly.** The eye can come last, but the eye’s own steps have a fixed order. | **Partly.** Shade and wet can swap. Eating can’t, so each day is split into eight turns. |
+| **3. Structure comes from causes,** and nobody draws it. | **Shown** for the valleys, the central mountains and the sea’s seam and eddies. Japan’s arc is set by us. | **Partly.** Far blue, near dark and long streaks came out. We set where the lilies stand. | **Partly.** A late-flowering race came out. We chose the eight kinds of plant. |
+| **4. A wrong result means a missing cause,** not a wrong setting. | **Shown.** Tuning moved Japan’s overlap by a point at most. Adding the Izu arc made its central mountains. In the sea, loops that wouldn’t balance pointed to the water’s own height. | **Shown.** Correcting one part of white water made it worse. Treating three parts as one cut the error from 0.104 to 0.023. | **Partly.** Grazers of 277 tonnes pointed to a missing cost. Hunters still die out, and we don’t know why. |
 | **5. It reads and runs like ordinary software:** typed, modular, parallel. | **Partly.** One solver makes both lands. It isn’t on the typed library, and commuting pairs don’t run in parallel yet. | **Partly.** Stored light and the viewer are separate modules, and rays run in parallel. Light has no port. | **Not shown.** Each solver is its own program, and the two aren’t joined. |
 | **6. Much physics is hidden in craft,** and the engine can turn it into laws. | **Partly.** Landscapers and moss gardeners showed how the ground is covered. The rock came from geology alone. | **Shown.** Growers’ rules set the pond, and their leaf size agrees with a law that never saw it. | **Partly.** The haymaker’s date splits a plant kind in two. The pace of that is guessed. |
 
@@ -508,7 +508,7 @@ That turns some physics mistakes into type errors, which can be caught before an
 
 #### Modularity
 
-A part knows its own physics and its ports, and nothing about what is on the other side. The isle and Japan show the benefit: they share one land solver, and only the causes differ. A change also stays local. Each stage is stored under a key made from its settings, its code and the stages before it, so changing one stage never rebuilds the ones before it.
+A part knows its own physics and its ports, and nothing about what is on the other side. The volcanic isle and Japan show the benefit: they share one land solver, and only the causes differ. A change also stays local. Each stage is stored under a key made from its settings, its code and the stages before it, so changing one stage never rebuilds the ones before it.
 
 #### Readability
 
@@ -605,11 +605,86 @@ This is also where commuting comes from. If two effects only make the same patte
 - **Light has no two-way port yet.** In the code, the tracer only reads the other parts. Nothing passes back through a port, which is the coupling still missing above.
 - **The code names each basis but doesn’t compare them.** Two parts could exchange numbers on different grids, and the library wouldn’t stop them.
 
-### Case 1: an isle and Japan
+### Case 1: Turtle Island, a volcanic isle and Japan
 
-#### How the isle is solved
+#### How Turtle Island is solved
 
-The isle starts as a smooth cone with no valleys and no noise. Each step of 10,000 years does the same few things in turn: lava arrives, rain runs downhill and gathers, streams cut and drop their load, soil creeps, and the sea ends it all. The valleys come from the water finding its own way.
+Turtle Island is small enough to walk across, with a waterfall, a sand spit and several rivers. It got its name from the picture below, which nobody drew as a turtle.
+
+Its sea used to be separate pieces: one for the height of the waves, one for their crests, one for the level of the tide, and random eddies offshore. None of them moved the water along the shore. Now one equation does all of it. Waves, wind, tide, rivers, salt, the height of the water and the ocean outside all push on the same current.
+
+![Turtle Island from above: grey hills in a blue sea of fine flow lines, with gold river water along the shore, a spit and bay at the left, and lines meeting in a seam at the right](images/turtle-island.jpg)
+
+Turtle Island from above on a common day, with north at the top. Every line follows the solved current. Blue is sea, gold is river water, and brighter means faster. No tide is in this picture.
+
+**One equation.** `u` is the current, `h` the depth, `η` the height of the surface, and `F` how thick a layer of river water floats on the salt:
+
+```text
+change in u + u carried by itself + the earth's turning
+    = − g ∇η                             the slope of the surface
+      + (waves + wind − bed) / (ρ h)     pushes, less bed drag
+      + g ε (1 − F/h) ∇F                 light river water on heavy sea
+      + stirring sideways
+
+change in η + ∇·(h u) = rivers           no water is lost
+change in F + ∇·(F u) = rivers + spreading + stirring
+```
+
+The tide and the ocean outside come in at the edge of the map. River water is 2.6 % lighter than the sea, which is the `ε`.
+
+**Walk it once round the island.** A slope that takes you up must bring you back down by the time you are where you started. So round any closed loop the slope of the surface adds up to nothing, and what is left is short:
+
+```text
+waves + wind + tide + salt = drag + carried across + change in time
+```
+
+“Carried across” is the motion that the current itself brings over the loop. The turning of the water round a loop can only change by what pushes along the way. This law isn’t ours. Kelvin showed in 1869 that the turning lasts when nothing pushes, and Bjerknes added in 1898 what happens when the water isn’t equally heavy everywhere. What we do is use it twice: once to solve, because the loop round the island fixes how much water passes on each side, and once to check, because every other loop has to balance too.
+
+**Why it has to be one solve.** We took each push away in turn and measured the current within 120 m of the shore (measured on a coarse early version, before salt and tide):
+
+| Taken away | The current near shore changes by |
+| --- | --- |
+| Wind | 71 % |
+| Waves | 62 % |
+| The main river | 26 % |
+| None, but each push solved alone and the results added | 50 % |
+
+**How missing causes showed themselves.** A loop that doesn’t balance says that something is pushing which we left out:
+
+| What was missing | What gave it away | After adding it |
+| --- | --- | --- |
+| The water’s own height | Loops stayed open through the tide, and a flooded river ran out at 3.4 times the speed of a long wave | The worst gap round the island on a common day fell from 17 % to 2 % |
+| The ocean’s own motion outside | The answer kept changing from one round to the next | The change per round in a flood fell from 21 % to 6 %, and a solve without tide from 31 s to 13 s |
+| Salt | The slope cancels only if all the water weighs the same, and river water doesn’t | The current near shore changed by about 15 % on a common day and 30 to 40 % in a flood |
+
+Salt is the odd one. The loops looked closed without it, and we found it by asking what the loop law takes for granted.
+
+**What appeared by itself:**
+
+- **The sea parts and meets.** It divides off the north-west shore, passes on both sides, and joins again in a seam off the east shore.
+- **Two small eddies** sit just behind the meeting point and turn opposite ways.
+- **The main river splits at its mouth.** One arm runs north along the spit at 1.7 m/s and curls round its tip into the bay. The other turns south into an eddy about 130 m across.
+- **River water hugs the shore** as a thin gold band.
+
+Parting and meeting isn’t special to this shore. On six other islands and a plain round one, the current parted once and met once in all 64 cases we checked. How much more water turns one way than the other grows with how long the island is for its width: 1 % for the round one, 13 % for Turtle Island, and 31 % for one nearly four times as long as it is wide.
+
+**A first test on a real sea.** We gave a simpler form of the equation the measured sea bed off Japan’s Pacific coast, and the tide’s height along the open edge as satellites see it. It carries the tide alone, without the water’s own momentum, and adds the moon’s direct pull and the weight of the ocean’s own tide. Seven harbour gauges were read only after the solve:
+
+| Height of the tide | Miss at Choshi | Miss at the other six harbours |
+| --- | --- | --- |
+| The equation | 0.8 cm | 0.8 to 2.7 cm |
+| The edge tide spread inward, with no equation | 3.0 cm | 1.8 to 4.9 cm |
+| The equation, with the earth not turning | 3.4 cm | Not compared |
+
+The equation came closer at all seven. The earth’s turning does the work here, by holding the tide against the coast. The match at Choshi is good to about 1 cm, which is how far it moves when the map is made larger or smaller.
+
+One guess showed itself here too. With the moon’s direct pull added, Choshi got worse, from 0.5 to 1.5 cm on a coarser map. The cause was the ocean’s own weight, which we had entered as a guessed 9 %. Added up from the whole ocean’s tide instead, it brought Choshi to 0.8 cm, and the seven harbours came closer on average than with neither.
+
+**How far to trust it.** Through a common day’s tide, every loop closes to 3 % or better in all twelve hours. The current still shifts by 1 to 4 % each half hour, because the eddies move. Limitations lists what is guessed and what is still open.
+
+#### How a volcanic isle is grown
+
+This is another isle, and a much bigger one. It starts as a smooth cone with no valleys and no noise. Each step of 10,000 years does the same few things in turn: lava arrives, rain runs downhill and gathers, streams cut and drop their load, soil creeps, and the sea ends it all. The valleys come from the water finding its own way.
 
 | Constraint added | What it does | How it joins | Highest point |
 | --- | --- | --- | --- |
@@ -625,7 +700,7 @@ The full run covers 1.4 million years in 140 steps and takes about 25 s. The two
 
 #### How Japan is built by adding constraints
 
-Japan uses the same solver and the same laws of rain and rock. Only the causes differ. The start is a strip of crust lying level with the sea. With no plates and no volcanoes, almost nothing stays above water.
+Japan uses the volcanic isle’s solver and the same laws of rain and rock. Only the causes differ. The start is a strip of crust lying level with the sea. With no plates and no volcanoes, almost nothing stays above water.
 
 The lines of the trenches, the plate edges and the distance of the volcanoes behind each trench are **given**, from published maps and measurements. They carry much of the outline. Which parts become land, how high they rise and where the mountains stand are solved.
 
@@ -663,7 +738,7 @@ How the constraints join:
 | Lava stops | `thickness = strength / (weight × S)`, at most 60 m |
 | The plate bends | `z falls by 0.85 × (new rock, spread over the bending width)` |
 
-For the isle, `K` is 1.2 millionths a year with its rain, and `A₀` is 17,301 m². The 1.2 in the creep law is the steepest slope that soil can hold.
+For the volcanic isle, `K` is 1.2 millionths a year with its rain, and `A₀` is 17,301 m². The 1.2 in the creep law is the steepest slope that soil can hold.
 
 **Joining rain and eruptions.** Take one place at height `z` and its lower neighbour at `z_r`, a distance `l` away, over a step of `Δt` years:
 
@@ -717,7 +792,7 @@ Here `h` is the depth of crust below 20 km, and `stiffness` is how slowly that c
 - **Room is found by search.** Rock with nowhere to lie is passed to its neighbours, up to 400 times.
 - **Slides aren’t joined at all.** When and where a flank fails is typed in.
 
-**The check.** With rain alone, the isle lost 72,254,838,330 m³ of rock, and the sea received 72,254,838,330 m³ (measured).
+**The check.** With rain alone, the volcanic isle lost 72,254,838,330 m³ of rock, and the sea received 72,254,838,330 m³ (measured).
 
 #### Emergence and findings
 
@@ -725,6 +800,8 @@ We call something **emergent** when no input states it. What we put in doesn’t
 
 | What came out | Emergent, or set by us? | How it compares |
 | --- | --- | --- |
+| The sea parts, passes round Turtle Island and meets in a seam, with two eddies behind it | Emergent. We set the wind, the waves and the rivers | Parted once and met once in all 64 cases on other islands. No comparison with a real shore yet |
+| The main river splits at its mouth | Emergent | No comparison yet |
 | A branching network of valleys on a smooth cone | Emergent | Too many small valleys and too few large ones |
 | Longer rivers drain larger areas by a steady rule: length grows as area to the power 0.70 | Emergent | Real rivers are usually near 0.6 |
 | One valley drains the crater | Emergent | As on the real island |
@@ -742,11 +819,11 @@ We call something **emergent** when no input states it. What we put in doesn’t
 
 #### The key insights from craft: the landscaper and the moss gardener
 
-Geology gave the isle and Japan their rock. Landscaping gave them ground you can walk on.
+Geology gave the isles and Japan their rock. Landscaping gave them ground you can walk on.
 
 **The landscaper’s insight.** Ground is one cover, made of layers. Grass, low herbs, fallen leaves and shrubs close over the soil together, and the cover thins gradually toward sand, rock and deep shade. Bare gaps and hard edges are signs that something is wrong underneath.
 
-**What it changed.** The isle’s grass had stood in separate tufts on bare sand and soil. Read as a landscaper would, the patches pointed to five faults. In each, a second rule disagreed with the plants’ own solve:
+**What it changed.** Turtle Island’s grass had stood in separate tufts on bare sand and soil. Read as a landscaper would, the patches pointed to five faults. In each, a second rule disagreed with the plants’ own solve:
 
 - Sand wiped out grass that was growing on it.
 - Shade was counted twice.
@@ -760,7 +837,7 @@ The piece of Japan’s coast that you can walk on was cut from the solved land, 
 
 **The moss gardener’s insight.** Gardeners who keep moss hardly plant it. They sweep fallen leaves by hand, pull the grass, and keep the trees that shade it. Moss is what remains when its rivals are taken away.
 
-**What it changed.** We read their work as a list of causes: leaf fall, grass, and light through the crowns. The isle’s ground cover is now solved with all three. On dry soil under full grass, moss could hold 15 % of bare ground. Shade alone left 13 %, fallen blades 12 % and rain caught by the grass 9 %. All three together left none.
+**What it changed.** We read their work as a list of causes: leaf fall, grass, and light through the crowns. Turtle Island’s ground cover is now solved with all three. On dry soil under full grass, moss could hold 15 % of bare ground. Shade alone left 13 %, fallen blades 12 % and rain caught by the grass 9 %. All three together left none.
 
 **How strong it is.** Partly shown. The closed cover was judged by eye, and we haven’t compared it with measured ground. How far grass creeps is inferred, and the way fallen blades lie on moss is guessed. Deep in the wood, our tree trunks carry 0 to 2 % moss, where 31 % was measured on real beeches. We haven’t checked the ground rules on Japan’s coast by themselves. The valleys and mountains came from geology alone, with no craft behind them.
 
@@ -793,7 +870,8 @@ One tree was grown for 45 years and planted 22 times, turned and scaled, because
 
 - **A missing cause beats any setting.** Changing the settings one at a time left Japan’s overlap at 48 to 49 %. Adding the Izu arc made the central mountains.
 - **Causes correct each other.** Row 4 gave a better coast with mountains that were too high. Letting deep crust flow in row 5 cost a point of overlap and corrected the heights, so we kept it.
-- **Few effects need a joint solve.** We took each effect in the wider landscape away in turn and recorded what changed in the others. Of 148 pairs that meet, 96 can run in any order, 52 run one way, and none has to be solved together (measured).
+- **On land, few effects need a joint solve.** We took each effect in the wider landscape away in turn and recorded what changed in the others. Of 148 pairs that meet, 96 can run in any order, 52 run one way, and none has to be solved together (measured).
+- **The sea does need one.** Waves, wind and river solved alone and added up miss Turtle Island’s current by 50 %. Joined in one equation, their loops balance.
 - **The same lesson holds for small things.** A waterfall’s strands looked as even as a comb, and two rounds of tuning barely helped. The river solver already knew how water parts round each stone at the edge, and the fall ignored it. Connecting the two fixed the spacing.
 
 **Evidence against it.**
@@ -801,7 +879,7 @@ One tree was grown for 45 years and planted 22 times, turned and scaled, because
 - **The shapes are still wrong in places.** The real isle has a few great valleys, and ours has many small ones. Its five largest river basins hold 31 % of the land, and ours hold 15 %. Its middle slope is 15 degrees, and ours is 6.
 - **Japan is still a fifth too large.** Slopes are about half the real ones, and the plain around Tokyo stands about 600 m too high. The Inland Sea and the northern straits don’t open. The gains in the table also depend on the order in which we added the causes.
 - **Time changes the answer.** Moss and a river cutting its valley differ by 3 % in height when their order is swapped over 1,000 years, and by 16 % over 100,000 (estimated). Taking turns more often closes the gap.
-- **A missing law counts as no effect.** The count of 148 uses only the laws we have written.
+- **A missing law counts as no effect.** The count of 148 uses only the laws we had written. The current round Turtle Island wasn’t one of them, and once we wrote it, its pushes had to be solved together.
 
 **What it changed.** We measure how much each side pushes back, over the time that matters, and join only the pairs that need it. After two weak rounds of tuning we stop, and list the causes we left out.
 
@@ -1117,7 +1195,7 @@ The clearest sign of one system is a single cause that shows up in several readi
 
 #### Bees decide what the birds get
 
-This is the newest result. White-eyes, bulbuls, sparrows and honeybees now visit the 22 cherry trees of our Japan. No rule links a bee to a bird. All four kinds only drink from one shared store of nectar, and each spends its time where the food pays best.
+White-eyes, bulbuls, sparrows and honeybees now visit the 22 cherry trees of our Japan. No rule links a bee to a bird. All four kinds only drink from one shared store of nectar, and each spends its time where the food pays best.
 
 **What emerged.** The number of honeybees sets how many birds come. We changed the bees and touched nothing else:
 
@@ -1143,10 +1221,10 @@ Together these make the strongest case for the approach. Nobody joined light to 
 
 ### What the cases don’t show yet
 
-- **The general joint solve is untested,** because it isn’t written. Case 1 suggests that fewer parts need it than we expected.
+- **The general joint solve is untested,** because it isn’t written. Case 1 suggests that few parts on land need it. Turtle Island’s sea does, and is solved together by a program of its own.
 - **Speed on real graphics chips is almost unknown.** Apart from two tablet readings, every time comes from the slow machine.
 - **Most limits are still guesses,** including the 5 % and 10 % used to decide whether two parts must be joined.
-- **Some solves break their own budget.** One land stage takes 38 s and a valley-carving run takes 59 s, against 30 s (slow machine).
+- **Some solves break their own budget.** One land stage takes 38 s, a valley-carving run 59 s and a common day’s tide round Turtle Island 45 s, against 30 s (slow machine).
 
 ### The whole system as pseudocode
 
@@ -1655,7 +1733,7 @@ Purelight is implemented as a solver library. This describes the library as it s
 
 ### It can’t be done fast
 
-A solve is quick: the isle takes 25 seconds. Finding out what to solve isn’t. Each cause has to be found, written, measured and tested against its neighbours, and a missing one shows only when the result comes out wrong. Japan took five rounds of causes, and it still puts a fifth too much land above the sea.
+A solve is quick: the volcanic isle takes 25 seconds. Finding out what to solve isn’t. Each cause has to be found, written, measured and tested against its neighbours, and a missing one shows only when the result comes out wrong. Japan took five rounds of causes, and it still puts a fifth too much land above the sea.
 
 There is no useful shortcut. Tuning the settings moved Japan’s overlap by one point at most. The cases were quick to write up only because their solvers and laws had been built before.
 
@@ -1695,13 +1773,22 @@ So ray tracing hasn’t yet been run together with the other three, and the orde
 - **Time runs for a day and a year, not for growth.** Grass, flowers, leaves, snow and rivers follow the date. Trees and rock keep the age they were made with. Jumping to an afternoon can also give different weather from living through the morning, because the air is started only two hours earlier.
 - **The rainbow is built and checked, but no world uses it yet.**
 
+### Turtle Island’s sea isn’t finished
+
+- **The flood doesn’t fully settle.** With the rivers in flood and a tide running, nine of the twelve hours close. The other three are still open by 17 to 81 %. Without a tide, the flood shifts by about 10 % each half hour.
+- **Japan’s once-a-day tide is missing.** The solver knows only the tide that comes twice a day. On Japan’s Pacific coast the once-a-day part is about as large.
+- **Only the tide’s height has met a real sea.** That test used a simpler form, not the full solver, whose tide hasn’t run on that coast yet. At one harbour the moon’s part is 3.6 cm too low, and we can’t explain it. We found no measured current to compare with, so currents, waves, rivers and salt are untested.
+- **Some inputs are guessed:** the speed and direction of the tidal current offshore, and how deep the surf stirs river water into the sea. The second matters most. It changes the current near shore by 23 to 51 %.
+- **The waves don’t feel the current.** They push it, but it doesn’t yet bend or stop them.
+- **It isn’t in the walkable world yet.** The picture is a map of the solve.
+
 ### Other limits
 
 | Limit | What it means |
 | --- | --- |
 | Contact | A shared contact solver is written, but no part uses it. Touching and sliding still run on private code |
 | Tears, folds and breaks | There is no general rule. Where a flank slides is typed in |
-| Joins that push back both ways | The general joint solve isn’t written. Short turns stand in for it |
+| Joins that push back both ways | The general joint solve isn’t written. Short turns stand in for it, except in Turtle Island’s sea, which has a joint solver of its own |
 | One-way links | Many are one-way because we wrote them so. A push-back that nobody measured is counted as none |
 | Stored results | A stored result is as good as its key. If something it depends on isn’t in the key, it goes stale and nothing says so |
 | Inputs | Many constants are estimates, above all in the meadows |
@@ -1852,6 +1939,7 @@ Both halves of that matter. Parts that never meet can only be added up. Parts th
 | What connected | What came out that no part contains |
 | --- | --- |
 | Rain and a smooth volcano | A branching network of valleys |
+| Waves, wind, rivers and salt round Turtle Island | A sea that parts, passes on both sides and meets again in a seam |
 | Two pieces of crust, with rain and volcanoes | The high mountains of central Japan |
 | Water, sky, ripples and two eyes | A pond that is blue far out and dark at your feet, with reeds that almost vanish |
 | A pond, a meadow and the bees that visit both | Less than half the clover, far from the water, though no law links pond and clover |
@@ -1878,7 +1966,7 @@ The answer says how to put the parts together:
 | Only one of them affects the other | Run that one first |
 | Each affects the other | Solve them together, or take turns short enough that the order stops mattering |
 
-In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. White water came right once bubbles, surface and bed were written as one layer.
+In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. The sea round Turtle Island fell into it too, and there one equation carries all the pushes. White water came right once bubbles, surface and bed were written as one layer.
 
 ### What agreement gives you
 
