@@ -31,10 +31,7 @@ const CARDS={
  bounce:   {gives:['light off the ground'],needs:['sunlight','skylight','ground'],uses:['moss','shade','leaf season'],fixed:1},
  eye:      {gives:['picture'],needs:['sunlight','skylight'],uses:['flash','light off the ground','cloud','shade','leaf season'],fixed:1},
  sound:    {gives:['sound'],needs:['wind'],uses:['rain','charge','shade','leaf season','water level','falling water','sea water'],fixed:1},
- "petals":{"gives":["petal fall"],"needs":["blossom","wind","day","sunlight","skylight"],"uses":["water level","shade","river pull"]},
  "rainbow":{"gives":["bow"],"needs":["sunlight","rain"],"uses":[]},
- "sakura":{"gives":["blossom"],"needs":["sunlight","skylight","day","warmth"],"uses":["wind","cloud","shade","warmth of the day"]},
- "visitors":{"gives":["flower visits"],"needs":["blossom","day","hour"],"uses":["warmth of the day","rain","wind","sunlight","skylight","shade"]},
  "walker":{"gives":["steps","breath"],"needs":["ground"],"uses":["shade","leaf season","water level","sunlight","skylight"]}};
 // what each quantity is counted in. One name is one quantity: two effects that mean different things need two names
 const UNITS={'air in water':'share of the water that is bubbles, mean over the depth, 0 to 1',
@@ -44,10 +41,7 @@ const UNITS={'air in water':'share of the water that is bubbles, mean over the d
  'water level':'height, m','river pull':'Pa at the fullest flow','days under water':'days a year','falling water':'m3/s','pool waves':'height, m',spray:'mm/day','sea water':'height, m',coral:'share of bed, 0 to 1',
  'light off the ground':'as sunlight',picture:'light on the screen',sound:'W/m2 in 8 bands',
  plain:'low ground that a big river can flood',reeds:'where reeds, sedge and lilies stand, and how tall',
- "petal fall":"petals that let go in all the trees, a second",
  "bow":"light added along a line of sight, in units of the sun's light on a white wall",
- "blossom":"share of the cherry flowers that are open, 0 to 1",
- "flower visits":"visits to one open flower in a day",
  "steps":"a second",
  "breath":"l/min"};
 // what every world has whatever its water; one giver of 'water level' goes on top: the river, or something that takes its place (patch161.py says what that has to bring)
@@ -55,7 +49,7 @@ const LAND=['sun','air','lightning','year','trees','gaps','grass','flowers','see
 const SCENES={
  isle:[...INLAND,'fall','spray','sea','reef'],
  tropics:[...INLAND,'sea','reef'],
- wetvolcano:[...INLAND,'fall','spray','sea','reef'],dryvolcano:[...INLAND,'sea'],redisle:[...INLAND,'sea'],chalkisle:[...INLAND,'sea'],arccoast:[...INLAND,'sea','sakura','petals','visitors'],
+ wetvolcano:[...INLAND,'fall','spray','sea','reef'],dryvolcano:[...INLAND,'sea'],redisle:[...INLAND,'sea'],chalkisle:[...INLAND,'sea'],arccoast:[...INLAND,'sea'],
  wetland:[...LAND,'flood'],watergarden:[...LAND,'flood'],forest:INLAND,grassland:INLAND,steppe:INLAND,tundra:INLAND};
 // what the land and the sliders bring by themselves
 const landGives=land=>['day','hour','warmth','yearly rain','ground','riverbed',...(land.sea?['shore']:[]),...(land.fall?['ledge']:[]),...(land.flood?['plain']:[])];

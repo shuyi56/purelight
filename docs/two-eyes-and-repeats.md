@@ -71,7 +71,7 @@ Each floor plant now grows in eight shapes by the rule that grew the first one, 
 
 | What was checked | Result |
 |---|---|
-| The rule regrows the shapes stored in the lands | All 29 plants in 7 lands, to 1.6 mm at the joints and 2.3 mm at the leaves. Run `examples/garden/checks/floor-shapes.cjs` |
+| The rule regrows the shapes stored in the lands | All 29 plants in 7 lands on 23 December, and all 24 in the lands of 28 December, to 1.6 mm at the joints and 2.3 mm at the leaves. Run `examples/garden/checks/floor-shapes.cjs` |
 | Neighbours that share a shape | At most 10 %, where before it was all of them |
 | A frame in the forest, 17 random places, software renderer | 2.45 s, where before it was 2.39 s (+2.5 %) |
 | The slowest single place | +43 %, beside bilberries. The rule that thins near twigs works in steps of 20 % in size, and a shape can fall on either side of one |
