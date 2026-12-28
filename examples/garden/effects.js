@@ -107,7 +107,7 @@ const SCENES={
  isle:[...INLAND,'fall','spray','sea','reef','tide','ponds','lines','drift','cave','fallcave','whale','oakfall','fairyring','glowworms','forest','nest','logan','springs','viewpoints','finds'],
  tropics:[...INLAND,'sea','reef','lines','drift'],
  wetvolcano:[...INLAND,'fall','spray','sea','reef','lines','drift'],dryvolcano:[...INLAND,'sea','lines','drift'],redisle:[...INLAND,'sea','lines','drift'],chalkisle:[...INLAND,'sea','lines','drift'],arccoast:[...INLAND,'sea','hotspring','bamboo','yoshi','tsuru','hirugao','sekisho','tameike','koi','ginkgo','karikomi','ishi','koke','toro','matsu','hashi','tobiishi','sakura','yamazakura','petals','visitors','lines','drift'],
- wetland:[...LAND,'flood'],watergarden:[...LAND,'flood','cathedral'],forest:INLAND,grassland:INLAND,steppe:INLAND,tundra:INLAND};
+ wetland:[...LAND,'flood'],watergarden:[...LAND,'flood'],forest:INLAND,grassland:INLAND,steppe:INLAND,tundra:INLAND};
 // what the land and the sliders bring by themselves
 const landGives=land=>['day','hour','warmth','yearly rain','ground','riverbed',...(land.sea?['shore']:[]),...(land.fall?['ledge']:[]),...(land.flood?['plain']:[])];
 // from a list to what runs. wrong: what the world should be told

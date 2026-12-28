@@ -18,8 +18,6 @@ It needs a browser with WebGL 2 and a real graphics chip. The first opening take
 - `index.html` starts `ui.js` and `world.js`, which loads one land. `view.js` draws, `effects.js` lists what each land has,
   `air.js` and `storm.js` are the weather, `sound.js` the sound.
 - `lands/` holds each land's solved ground, plants and climate; `worlds/` the pictures of the lands.
-- `church/` is the cathedral in the water garden, built stone by stone after Notre-Dame. Its carved figures are left out: the
-  niches stand empty and the bands over the doors are plain.
 
 Lettering: Google Sans and Google Sans Flex, from Google Fonts (SIL Open Font License 1.1). It comes from the internet; offline the
 page uses the computer's own font.
