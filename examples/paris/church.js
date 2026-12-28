@@ -1,7 +1,6 @@
 'use strict';
 // The cathedral of the city at Paris (site.js), for the miniature France of the three-lands page. EXPERIMENTAL. Written by generator/church/france.py
-// CATHEDRAL.outside  the finished church as it stands today (tools/solvers/masonry, PR 478, packed by pack.py): its outside alone
-// CATHEDRAL.inside   the earlier model that can be entered: fetched when the eye goes in, and drawn only while it is there
+// CATHEDRAL.outside  the finished church as it stands today (tools/solvers/masonry, PR 478, packed by pack.py). What stands inside it comes with `enter`, when the eye goes in
 // CONTEXT its code shares the canvas's one WebGL with the model: see build/effects/cathedral.js, whose two-state wrapper stands below as it is
 {
 const cv = document.getElementById('c'), ask = () => self.FRANCE && self.FRANCE.ask();
@@ -25,21 +24,27 @@ out(){if(!this.in)return;this.its=this.take(this.note);this.give(this.mine);this
 glass_(){const T=this,g=gl,o={canvas:cv,get drawingBufferWidth(){return g.drawingBufferWidth},get drawingBufferHeight(){return T.high||g.drawingBufferHeight}};for(const k in g)if(!(k in o)){const v=g[k],w=this.notes[k];o[k]=typeof v!=='function'?v:w?(...a)=>{if(!T.in&&!T.lent)T.into();if(T.in)w(T.note,...a);return v.apply(g,a)}:(...a)=>{if(!T.in&&!T.lent)T.into();return v.apply(g,a)}}return o},
   script(f) { return new Promise((r, x) => { const s = document.createElement('script'); s.src = f; s.onload = r; s.onerror = () => x(Error('missing: ' + f)); document.head.append(s); }); },
   async outside(show) {
-    gl = cv.getContext('webgl2'); const [pack] = await Promise.all([bytes('church/church.bin'), this.script('church/files.js'), this.script('church/bay.js')]); churchFiles('church/', pack);
+    gl = cv.getContext('webgl2'); const [pack] = await Promise.all([bytes('church/church.bin'), this.script('church/files.js'), this.script('church/bay.js')]); let inner = null; churchFiles('church/', pack, () => inner = inner || bytes('church/inside.bin').catch(e => { inner = null; throw e; }));
     const g = this.glass_(), church = await loadBay(g, 'church/', async () => { self.FRAME++; }, show), ONE = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     for (const quick of [true, false]) await church.tools(quick);            // its programs are made before it is first drawn: made in the first picture they held the page four seconds
     for (const t of [500, 2500, 8000]) setTimeout(ask, t);
     const within = f => { self.FRAME++; this.into(); try { return f(); } finally { this.out(); self.FRAME++; } };
-    return this.model = { church, json: {}, SHADE: church.SHADE, get depth() { return church.depth; }, get toSun() { return church.toSun; }, shade: (sun, quick) => within(() => church.shade(sun, quick)),
+    // the gate in the choir's screen stands open, both leaves turned inwards on their outer edges (the test page's `turn_`), so that a walker does not go through shut oak
+    const gate = () => { const OUT = .84, AT = 34.9, WIDE = 88 * Math.PI / 180; for (const g of church.parts()) if (/^choir oak (79|8[0-8]|gate .*)$/.test(g.name)) g.where.forEach((w, i) => { const [x, y, up] = w.length === 5 ? w.slice(2) : w.slice(3); if (Math.abs(x) >= OUT || Math.abs(y - AT) > .01) return; const s = Math.sign(x), b = -s * WIDE, d = x - s * OUT; g.move(i, [w[0], w[1], w.length === 5 ? 1 : w[2], s * OUT + d * Math.cos(b), AT + d * Math.sin(b), up, b * 180 / Math.PI]); }); };
+    let going = null, whole = false; const seat = (view, place, eye) => { const k2 = place[0] ** 2 + place[1] ** 2 + place[2] ** 2, d = [0, 1, 2].map(i => eye[i] - place[12 + i]), E = [0, 4, 8].map(i => (place[i] * d[0] + place[i + 1] * d[1] + place[i + 2] * d[2]) / k2), W = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) W[j * 4 + i] += view[k * 4 + i] * place[j * 4 + k]; return [k2, E, W]; };
+    return this.model = {
+      get whole() { return whole; }, indoors: E => church.indoors(E),
+      // 155 MB of glass on the card, 39 on a tablet or a telephone
+      enter() { return going = going || (async () => { await church.enter(); gate(); await church.glaze(matchMedia('(pointer: coarse)').matches ? 1 : 0); whole = true; })().catch(e => { going = null; throw e; }); },
+      settles(view, place, eye, light, quick) { const at = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), was = gl.getParameter(gl.VIEWPORT), [, E, W] = seat(view, place, eye); return within(() => { g.bindFramebuffer(g.FRAMEBUFFER, at); g.viewport(...was); return church.settles(E, { ...light, at: church.sun, facing: [[1, 1, 1], [1, 1, 1], [1, 1, 1]] }, W, quick); }); },
+      church, json: {}, SHADE: church.SHADE, get depth() { return church.depth; }, get toSun() { return church.toSun; }, shade: (sun, quick) => within(() => church.shade(sun, quick)),
       // `place`: the church's metres to the model's units, one scale k and a turn
       draw(view, place, eye, light, quick) {
-        const at = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), was = gl.getParameter(gl.VIEWPORT), k2 = place[0] ** 2 + place[1] ** 2 + place[2] ** 2, d = [0, 1, 2].map(i => eye[i] - place[12 + i]), E = [0, 4, 8].map(i => (place[i] * d[0] + place[i + 1] * d[1] + place[i + 2] * d[2]) / k2), W = new Float32Array(16);
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) W[j * 4 + i] += view[k * 4 + i] * place[j * 4 + k];
+        const at = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), was = gl.getParameter(gl.VIEWPORT), [k2, E, W] = seat(view, place, eye);
         const q = [0, 1, 3].map(i => W[4 + i] * 26 + W[8 + i] * 45 + W[12 + i]), r = 95 * Math.sqrt(k2) * view.f; if (q[2] < -95 * Math.sqrt(k2) || Math.abs(q[0]) > q[2] + r || Math.abs(q[1]) > q[2] + r) return;
         within(() => { g.bindFramebuffer(g.FRAMEBUFFER, at); g.viewport(...was); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.colorMask(true, true, true, true); for (const n of ['SCISSOR_TEST', 'STENCIL_TEST', 'CULL_FACE']) g.disable(g[n]);
           const few = quick || r / q[2] * was[3] * .5 < 150; church.held = !few; church.draw(W, ONE, E, light, few); });          // from so far that it is under 150 points tall, its few large stones say as much
       } };
-  },
-  async inside(show) { gl = cv.getContext('webgl2'); await this.script('bay/bay.js'); return this.earlier(gl, 'bay/', show); }
+  }
 };
 }

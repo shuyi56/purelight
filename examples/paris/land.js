@@ -206,15 +206,16 @@ const grow = (area, most, t0) => { const full = room >= area * most * most; if (
 function smooth(w, h) {
   if (plain) return;
   if (!soft || soft.w !== w || soft.h !== h) {
-    if (soft) { gl.deleteFramebuffer(soft.f); soft.r.forEach(b => gl.deleteRenderbuffer(b)); }
-    soft = { w, h, f: gl.createFramebuffer(), r: [gl.createRenderbuffer(), gl.createRenderbuffer()] }; gl.bindFramebuffer(gl.FRAMEBUFFER, null); const colour = gl.getParameter(gl.ALPHA_BITS) ? gl.RGBA8 : gl.RGB8; gl.bindFramebuffer(gl.FRAMEBUFFER, soft.f);
+    if (soft) { gl.deleteFramebuffer(soft.f); gl.deleteFramebuffer(soft.g); soft.r.forEach(b => gl.deleteRenderbuffer(b)); }
+    soft = { w, h, f: gl.createFramebuffer(), g: gl.createFramebuffer(), r: [gl.createRenderbuffer(), gl.createRenderbuffer(), gl.createRenderbuffer()] }; const colour = gl.RGBA8;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, soft.g); gl.bindRenderbuffer(gl.RENDERBUFFER, soft.r[2]); gl.renderbufferStorage(gl.RENDERBUFFER, colour, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, soft.r[2]); gl.bindFramebuffer(gl.FRAMEBUFFER, soft.f);
     [[colour, gl.COLOR_ATTACHMENT0], [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]].forEach(([kind, at], i) => { gl.bindRenderbuffer(gl.RENDERBUFFER, soft.r[i]); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, kind, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, soft.r[i]); });
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { plain = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); return; }
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, soft.f);
 }
 function settle(w, h) {
-  if (plain) return; const first = !soft.good; if (first) while (gl.getError()); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, soft.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (plain) return; const first = !soft.good; if (first) while (gl.getError()); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, soft.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, soft.g); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, soft.g); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   if (first) { if (gl.getError()) { plain = true; ask(); } soft.good = true; }          // a machine that can't copy it over gets the unsmoothed picture
 }
 function shade(sun) { const f = here(); gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, f.w, f.h); gl.disable(gl.DEPTH_TEST); common(seen, sun); if (f.shade) put(0, f.shade); gl.uniform1f(seen.u.uTop, f.top * f.ex * 1e-5); gl.bindVertexArray(buf.quad); gl.drawArrays(gl.TRIANGLES, 0, 3); if (site) site.cast(sun); }
@@ -230,7 +231,7 @@ function draw() {
   const sun = sunDir(); camera(); gl.disable(gl.BLEND);
   if (dirtySun) { dirtySun = false; shade(sun); if (!site) { buf.cast = false; CITY.old = true; } gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   if (quick && !site && S.look === 0 && !buf.cast) { buf.cast = true; buf.swift.cast(sun, buf.plants); }
-  if (!quick) smooth(w, h); gl.viewport(0, 0, w, h); const bg = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(v => v / 255); gl.clearColor(...(site ? site.sky(eye) : bg.slice(0, 3)), 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  if (!quick) smooth(w, h); gl.viewport(0, 0, w, h); const bg = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(v => v / 255); gl.clearColor(...(site ? site.sky(eye, M, sun, quick) : bg.slice(0, 3)), 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   if (site) { site.look = [V.x, V.z]; site.draw(M, sun, eye, quick, h); if (!quick) { settle(w, h); grow(area, most, begun_); } return lay(); }
   common(wall, sun); gl.bindVertexArray(buf.wall); gl.uniform1f(wall.u.uFlat, 0); gl.drawArrays(gl.TRIANGLES, 0, buf.wn);
   const high = here().top * S.ex * 1e-5 + .07, px = h * M.f / 2; if (quick && S.look === 0) buf.swift.plants(sun, M, eye, high, px, buf);          // before the ground, which then need not be worked out where they stand
