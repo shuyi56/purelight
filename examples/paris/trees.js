@@ -69,7 +69,7 @@ void main(){vec2 q=uvOf(vP);if(textureLod(uAll,q,0.).r-textureLod(uZ,q,0.).r>2.)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); for (const t of [pa, pb]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); }
   };
   const put = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const me = { count: n, on: true, month: 7, take };
+  const me = { stand: list, count: n, on: true, month: 7, take };
   me.cast = (sun, all) => {                   // into the picture of light, while it is being made
     if (!me.on) return; common(shade, sun); gl.uniform1i(shade.u.uAll, 7); put(7, all); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); kinds.forEach((K, k) => { if (!where[k][1]) return; gl.uniform4fv(shade.u.uForm, K.form); gl.uniform2fv(shade.u.uLeaf, leaf(K)); gl.bindVertexArray(K.shade); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, where[k][1]); }); gl.disable(gl.BLEND);
   };

@@ -19,13 +19,18 @@ const LIGHT = `uniform vec3 uSun;uniform float uOpen;
 vec3 lit(vec3 a,vec3 n,float sun,float sky){return a*(vec3(1.,.93,.82)*2.1*max(dot(n,uSun),0.)*sun+vec3(.62,.74,.95)*.85*sky*(.6+.4*n.y));}
 vec3 show(vec3 c){c=c*uOpen;c=c*(1.+c*.12)/(1.+c*.72);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 
+// begun without waiting: all are made side by side while the page works on, and each is asked for its numbers when it is first drawn with (the cathedral test page's `later`)
+const spare = gl && gl.getExtension('KHR_parallel_shader_compile'), begun = new Set();
 function prog(v, f) {
-  const p = gl.createProgram();
-  for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
-  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
-  return { p, u };
+  const p = gl.createProgram(), at = {}; let n = 0; for (const m of v.matchAll(/\bin\s+\w+\s+([\w\s,]+);/g)) for (const a of m[1].split(',')) { at[a.trim()] = n; gl.bindAttribLocation(p, n++, a.trim()); }
+  const s = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, x]) => { const o = gl.createShader(t); gl.shaderSource(o, HEAD + x); gl.compileShader(o); gl.attachShader(p, o); return o; }); gl.linkProgram(p); begun.add(p);
+  return { p, at, get u() {
+    begun.delete(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(s.map(o => gl.getShaderInfoLog(o) || '').join('') || gl.getProgramInfoLog(p)); for (const o of s) gl.deleteShader(o);
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+    Object.defineProperty(this, 'u', { value: u }); return u; } };
 }
+// when every program begun so far is made; a browser that cannot say so is not asked
+const made_ = async () => { if (spare) for (const p of [...begun]) while (!gl.isContextLost() && !gl.getProgramParameter(p, spare.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 12)); };
 const tex = (set, f, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); set(); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
 const put = (at, t) => { gl.activeTexture(gl.TEXTURE0 + at); gl.bindTexture(gl.TEXTURE_2D, t); };
 const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
@@ -78,7 +83,7 @@ const seen = prog(`in vec2 aP;out vec2 q;void main(){q=aP*.5+.5;gl_Position=vec4
 let buf = {};
 function vao(p, list, index) {
   const v = gl.createVertexArray(); gl.bindVertexArray(v);
-  for (const [name, b, n, type, stride, at, div] of list) { const l = gl.getAttribLocation(p.p, name); if (l < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, type, type === gl.UNSIGNED_BYTE, stride, at); gl.vertexAttribDivisor(l, div || 0); }
+  for (const [name, b, n, type, stride, at, div] of list) { const l = p.at[name]; if (l === undefined) continue; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, type, type === gl.UNSIGNED_BYTE, stride, at); gl.vertexAttribDivisor(l, div || 0); }
   if (index) { const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); }
   gl.bindVertexArray(null); return v;
 }
@@ -116,7 +121,7 @@ function month(m) {                    // fetched the first time it is wanted; u
 async function start() {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const [land_, hi, ro, pl, rv] = await Promise.all([fetch('land.json').then(r => r.json()), pixels('height.webp'), pixels('rock.webp'), bytes('plants.bin'), bytes('rivers.bin')]);
-  D = land_; W1 = hi.w; H1 = hi.h; Z = new Float32Array(W1 * H1); for (let i = 0; i < Z.length; i++) { const v = hi.a[i * 4] * 256 + hi.a[i * 4 + 1]; Z[i] = v ? v - 100 : 0; }
+  EARLY(['site.json', 'site.webp', 'cut.webp', 'city.webp', 'city.bin.png', 'lawn.webp', 'grown.bin.png', 'trees.bin.png', 'trees.json', 'bridges.json', 'roofs.bin.png', 'square.json', 'square.webp'].concat(['month', 'kinds'].map(f => `${f}-${String(S.month).padStart(2, '0')}.webp`))); D = land_; W1 = hi.w; H1 = hi.h; Z = new Float32Array(W1 * H1); for (let i = 0; i < Z.length; i++) { const v = hi.a[i * 4] * 256 + hi.a[i * 4 + 1]; Z[i] = v ? v - 100 : 0; }
   gl.deleteTexture(hi.t); buf.rock = ro;
   buf.z = tex(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, W1, H1, 0, gl.RED, gl.FLOAT, Z), gl.LINEAR);
   lut = new Uint8Array(512 * 4); D.rocks.forEach((r, i) => { const c = parseInt((r[0] || '#888888').slice(1), 16); lut.set([c >> 16, c >> 8 & 255, c & 255, r[1] === 'limestone' && r[2] === 33.9 && r[3] === 56 ? 255 : 0], i * 4); });
@@ -154,9 +159,9 @@ async function start() {
     const spare = buf.plants.map((p, j) => ({ k: p.k, a: a.subarray(buf.plants.slice(0, j).reduce((t, q) => t + q.n, 0) * 4).subarray(0, p.n * 4) })), top = store(new Float32Array([[-.5, -.5], [-.5, .5], [.5, .5], [-.5, -.5], [.5, .5], [.5, -.5]].flatMap(([x, z]) => [x, 1, z, 0, 1, 0]))), corners = store(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); corners.river = cb;
     buf.swift = window.SWIFT({ gl, prog, store, vao, tex, FIELD, LIGHT, common, put }, { plants: spare, rivers: R, W: W1, H: H1, SIZE, GAIN, plant, river, form: { spire: form[7], vine: form[2], field: form[4], top: { b: top, n: 6 } }, corners });
   }
-  await month(S.month);
+  await Promise.all([month(S.month), made_()]);
   buf.quad = vao(seen, [['aP', store(new Float32Array([-1, -1, 3, -1, -1, 3])), 2, gl.FLOAT, 0, 0]]);
-  setTimeout(() => location.hash === '#paris' ? CITY.go() : CITY.load().catch(e => console.error('Paris', e)), 600);
+  setTimeout(() => location.hash === '#paris' ? CITY.go() : CITY.load().catch(e => console.error('Paris', e)), 30);
   names(); $('read').textContent = 'Tap the land for its height and rock.'; ask();
 }
 
@@ -172,7 +177,7 @@ let M, eye, fit = 1;
 function camera() {
   const H = cv.clientHeight, top = 76, foot = $('panel').getBoundingClientRect().top, open = Math.max(.3, (foot - top) / H), shift = 1 - (top + foot) / H;
   const a = cv.width / cv.height, f = 1 / Math.tan(V.lens), far = V.far * (fit = Math.max(.78 / open, 1.5 / a)), ct = Math.cos(V.tilt), st = Math.sin(V.tilt), cy = Math.cos(V.yaw), sy = Math.sin(V.yaw);
-  eye = [V.x + sy * ct * far, V.y + st * far, V.z + cy * ct * far]; if (site) eye[1] = Math.max(eye[1], hAt(eye[0], eye[2]) / 100 + .016); const F = [-sy * ct, -st, -cy * ct], R = [cy, 0, -sy], U = [-sy * st, ct, -cy * st], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  eye = [V.x + sy * ct * far, V.y + st * far, V.z + cy * ct * far]; if (site && !(FOOT.on && FOOT.ready)) eye[1] = Math.max(eye[1], hAt(eye[0], eye[2]) / 100 + .016); const F = [-sy * ct, -st, -cy * ct], R = [cy, 0, -sy], U = [-sy * st, ct, -cy * st], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
   const view = new Float32Array([R[0], U[0], -F[0], 0, R[1], U[1], -F[1], 0, R[2], U[2], -F[2], 0, -dot(R, eye), -dot(U, eye), dot(F, eye), 1]), n = site ? Math.max(.004, far * .02) : Math.max(.05, far * .1), g = site ? far * 2 + 25 : far * 4;
   M = mul(new Float32Array([f / a, 0, 0, 0, 0, f, 0, 0, 0, -shift, (g + n) / (n - g), -1, 0, 0, 2 * g * n / (n - g), 0]), view); M.f = f; M.a = a; M.shift = shift; M.R = R; M.U = U; M.F = F;
 }
@@ -195,7 +200,9 @@ function lay() {
 // ---------- drawing, only when something has changed
 function common(p, sun) { gl.useProgram(p.p); const f = here(); gl.uniform2f(p.u.uN, f.w, f.h); gl.uniform1f(p.u.uEx, f.ex); gl.uniform1i(p.u.uZ, 0); put(0, f.z); if (p.u.uSun) gl.uniform3fv(p.u.uSun, sun); if (p.u.uM) gl.uniformMatrix4fv(p.u.uM, false, M); if (p.u.uOpen) gl.uniform1f(p.u.uOpen, 1.25 * (f.open || 1)); if (p.u.uS) { gl.uniform1i(p.u.uS, 1); put(1, f.s); } if (p.u.uR) { gl.uniform1i(p.u.uR, 2); put(2, buf.rock.t); } }
 // at rest the edges are smoothed, four samples a dot, in a frame of our own; while the view moves they are not, for that cost a third of the time
-let soft = null, plain = false;
+let soft = null, plain = false, room = 1e6;
+let same = false, turns = 0;
+const grow = (area, most, t0) => { const full = room >= area * most * most; if (full) { if (same && ++turns % 5) return; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now() - t0; same = t < (same ? 60 : 40); if (t > 400 && room > 1e6) room = Math.max(1e6, area * most * most / 4); return; } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now() - t0; same = false; if (t * 3 < 200) { room *= 4; clearTimeout(rest); rest = setTimeout(ask, 30); } };
 function smooth(w, h) {
   if (plain) return;
   if (!soft || soft.w !== w || soft.h !== h) {
@@ -214,16 +221,17 @@ function shade(sun) { const f = here(); gl.bindFramebuffer(gl.FRAMEBUFFER, f.f);
 function draw() {
   busy = 0; if (!Z) return;
   if (glide) { const t = Math.min(1, (performance.now() - glide.t) / glide.ms), e = t * t * (3 - 2 * t); for (const k in glide.b) V[k] = glide.a[k] + (glide.b[k] - glide.a[k]) * e; if (t < 1) ask(); else glide = null; }
+  if (FOOT.on && FOOT.move(performance.now())) { stir = performance.now(); ask(); }
   // while it moves the picture is drawn as finely as keeps ten a second, and never finer than .6
-  const quick = !!glide || performance.now() - stir < 150, now = performance.now(), gone = now - last; last = now; if (quick && gone < 2000 && was) grain = Math.min(.6, Math.max(.3 / Math.min(devicePixelRatio || 1, 2), grain * Math.min(1.1, Math.max(.7, Math.sqrt(80 / gone))))); was = quick;
+  const moves = !!glide || performance.now() - stir < 150, quick = moves && !same, now = performance.now(), gone = now - last; last = now; if (quick && gone < 2000 && was) grain = Math.min(.6, Math.max(.3 / Math.min(devicePixelRatio || 1, 2), grain * Math.min(1.1, Math.max(.7, Math.sqrt(80 / gone))))); was = quick;
    if (quick) { clearTimeout(rest); rest = setTimeout(ask, 180); }
-  const dpr = Math.min(devicePixelRatio || 1, 2) * (quick ? grain : 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const area = cv.clientWidth * cv.clientHeight, most = Math.min(devicePixelRatio || 1, 2), dpr = quick ? most * grain : Math.min(most, Math.sqrt(room / area)), begun_ = now, w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   if (site) { site.trees.month = S.month; site.trees.take(); }
   const sun = sunDir(); camera(); gl.disable(gl.BLEND);
   if (dirtySun) { dirtySun = false; shade(sun); if (!site) { buf.cast = false; CITY.old = true; } gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   if (quick && !site && S.look === 0 && !buf.cast) { buf.cast = true; buf.swift.cast(sun, buf.plants); }
   if (!quick) smooth(w, h); gl.viewport(0, 0, w, h); const bg = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(v => v / 255); gl.clearColor(...(site ? site.sky(eye) : bg.slice(0, 3)), 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  if (site) { site.look = [V.x, V.z]; site.draw(M, sun, eye, quick, h); if (!quick) settle(w, h); return lay(); }
+  if (site) { site.look = [V.x, V.z]; site.draw(M, sun, eye, quick, h); if (!quick) { settle(w, h); grow(area, most, begun_); } return lay(); }
   common(wall, sun); gl.bindVertexArray(buf.wall); gl.uniform1f(wall.u.uFlat, 0); gl.drawArrays(gl.TRIANGLES, 0, buf.wn);
   const high = here().top * S.ex * 1e-5 + .07, px = h * M.f / 2; if (quick && S.look === 0) buf.swift.plants(sun, M, eye, high, px, buf);          // before the ground, which then need not be worked out where they stand
   common(land, sun); gl.uniform1i(land.u.uG, 3); put(3, buf.g); gl.uniform1i(land.u.uL, 4); put(4, buf.l); gl.uniform1i(land.u.uT, 5); gl.uniform1i(land.u.uCast, quick && S.look === 0 ? 1 : 0); put(5, buf.swift.shade); gl.uniform1i(land.u.uLook, S.look); gl.uniform1f(land.u.uOnly, S.only); const a = place(.3, 50.1), b = place(4.6, 47.7); gl.uniform4f(land.u.uBox, a[0], a[1], b[0], b[1]);
@@ -238,7 +246,7 @@ function draw() {
   if (S.water) { gl.depthMask(false); common(river, sun); gl.uniform2f(river.u.uPx, M.a, h * M.f / 2); gl.uniform1f(river.u.uWide, 3.2e-4); gl.uniform1f(river.u.uFine, quick ? grain : 1);          // coarser dots while it moves: a river covers as much as it does at rest
     gl.uniform3f(river.u.uCol, ...(S.look === 0 || S.look === 3 ? [.2, .36, .5] : [.05, .15, .34])); if (quick) buf.swift.rivers(M, eye, high, px); else { gl.bindVertexArray(buf.river); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, buf.rn); } gl.depthMask(true); }
   CITY.draw(quick, h, sun);
-  if (!quick) settle(w, h); lay();
+  if (!quick) { settle(w, h); grow(area, most, begun_); } lay();
 }
 const ask = () => { if (!busy) busy = requestAnimationFrame(draw); };
 const go = (b, ms = 1400) => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(V, b); else glide = { a: { ...V }, b, t: performance.now(), ms }; ask(); };
@@ -255,7 +263,7 @@ const CITY = {
   under(p, wide = .02) { const c = this.at(); return Math.abs(p[0] - c[0]) < this.half[0] + wide && Math.abs(p[1] - c[1]) < this.half[1] + wide; },
   // its river lies level, just over the highest ground under it
   floor() { if (!this.hi) { this.hi = 0; const c = this.at(); for (let x = -.68; x <= .68; x += .01) for (let z = -.54; z <= .54; z += .01) this.hi = Math.max(this.hi, hAt(c[0] + x, c[1] + z)); } return this.hi * S.ex * 1e-5 + .001; },
-  load() { return this.wait = this.wait || window.SITE({ gl, prog, tex, store, vao, pixels, wall, FIELD, LIGHT, common, ask }).then(m => { made = m; for (const [t, x, z] of m.tags) { const s = document.createElement('span'); s.textContent = t; $('names').append(s); tags.push({ s, p: [x, z], in_: true }); } this.ready = this.old = true; ask(); setTimeout(bay, 50); return m; }, e => { this.wait = null; throw e; }); },
+  load() { return this.wait = this.wait || window.SITE({ gl, prog, tex, store, vao, pixels, wall, FIELD, LIGHT, common, ask, made: made_ }).then(m => { made = m; for (const [t, x, z] of m.tags) { const s = document.createElement('span'); s.textContent = t; $('names').append(s); tags.push({ s, p: [x, z], in_: true }); } this.ready = this.old = true; ask(); setTimeout(bay, 50); return m; }, e => { this.wait = null; throw e; }); },
   // the eye, the matrix and the field of the model for as long as `f` runs
   as(f) {
     const keep = [M, eye], c = this.at(), s = this.s, y = this.floor(), T = new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, c[0], y, c[1], 1]), m = mul(M, T); for (let i = 0; i < 16; i++) m[i] /= s;          // one matrix is another times any number: this way a depth is in the model's units
@@ -285,6 +293,61 @@ const CITY = {
 };
 const reach = d => { for (let t = .01; t < 200; t += .01 + t * .002) { const p = [0, 1, 2].map(i => eye[i] + d[i] * t); if (p[1] < 0 && d[1] < 0) break; if (Math.abs(p[0]) > site.w / 200 || Math.abs(p[2]) > site.h / 200) continue; if (p[1] <= hAt(p[0], p[2]) / 100 || site.on(p)) return site.say(p[0], p[2]); } return null; };
 
+
+// One goes at a visitor's own eye height over the ground, the quays' tops and the bridges. Houses, the river, walls, trees, beds and the fountain stop one. In and round the church it is the test page's map
+// (tools/solvers/masonry/walk, PR 478, read off the drawn stones: a number a tenth of a metre, 0 where something stands). Walking against one of the great doors takes one through it.
+const FOOT = {
+  on: false, EYE: .0165, PACE: 2.2, RUN: 7, HALF: .52, keys: new Set(), aim: [0, 0], last: 0, map: null,          // units of 100 m; m/s, CHOSEN: an even walk is 1.4 (MEASURED on grown people) and feels slow from a chair
+  async bring() { if (this.map) return; const W = await (await fetch('walk.json')).json(), map = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(W.map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); this.W = W; this.map = map; },
+  // the church's metres: x south of the nave's middle, y east of a point 42.6 m behind the west front
+  church(x, z) { const [a, b] = made.metres(x, z); return [-b, a - 42.6]; }, back(x, y) { return made.along(y + 42.6, -x); },
+  // the height one stands at there, or null
+  floor(x, z) {
+    const [cx, cy] = this.church(x, z), W = this.W, ix = Math.floor(x * 100 + made.w / 2), iz = Math.floor(z * 100 + made.h / 2); if (ix < 1 || iz < 1 || ix >= made.w - 1 || iz >= made.h - 1) return null; let own = null;
+    if (made.bay && Math.abs(cx) < 28 && cy > -48 && cy < 92) { const i = Math.floor((cx - W.low[0]) / W.cell), j = Math.floor((cy - W.low[1]) / W.cell), k = this.map[j * W.size[0] + i]; if (!k) return null; own = made.floor + ((k - 1) * W.thick + W.low[2]) / 100; if (made.kind[(iz * made.w + ix) * 4 + 2] === 128) return own; }
+    else if (made.kind[(iz * made.w + ix) * 4 + 2] === 128 && made.bay) return null;
+    const y = made.ground(x, z); return y === null ? null : own === null ? y : Math.max(own, y);
+  },
+  step(dx, dz) {
+    const l = Math.hypot(dx, dz), way = Math.atan2(dz, dx), here = this.floor(V.x, V.z); for (const t of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4]) {
+      const m = l * Math.cos(t), X = V.x + Math.cos(way + t) * m, Z_ = V.z + Math.sin(way + t) * m, a = way + t, y = this.floor(X, Z_); if (y === null || here !== null && Math.abs(y - here) > .006) continue;
+      if ([-.6, 0, .6].some(u => this.floor(X + Math.cos(a + u) * .0035, Z_ + Math.sin(a + u) * .0035) === null) && here !== null) continue; V.x = X; V.z = Z_; return true; }
+    return false;
+  },
+  // the great doors, each as its place, the way in, and half its breadth
+  DOORS: [[13.4, -38.5, 0, 1, 2.6], [0, -38.5, 0, 1, 3], [-14, -38.5, 0, 1, 2.6], [22.9, 27.15, -1, 0, 2.8], [-22.9, 27.15, 1, 0, 2.8]],
+  doors(dx, dz) {
+    if (!made.bay) return; const [x, y] = this.church(V.x, V.z), [x1, y1] = this.church(V.x + dx, V.z + dz);
+    for (const [a, b, u, v, half] of this.DOORS) {
+      const d = (x - a) * u + (y - b) * v, t = Math.abs((x - a) * v - (y - b) * u), to = (x1 - x) * u + (y1 - y) * v; if (t > half + 1) continue; if (d < 0 && d > -14) made.enter().catch(() => {});
+      if (t > half || !(to > 0 && d > -2.2 && d < 1 || to < 0 && d < 2.6 && d > -1)) continue; if (to > 0 && !made.indoors()) { $('read').textContent = 'Opening the doors…'; made.enter().then(ask, () => {}); return; }
+      CITY.fade(); const go_ = to > 0 ? 3.2 : -2.6, side = Math.max(1, t) * Math.sign((x - a) * v - (y - b) * u || 1); [V.x, V.z] = this.back(a + u * go_ + v * side, b + v * go_ - u * side); this.y = null; $('read').textContent = to > 0 ? 'Inside the cathedral.' : SITED; return; }
+  },
+  near(x, z) { for (let r = 0; r < .4; r += .01) for (let k = 0, n = Math.max(1, Math.round(r * 700)); k < n; k++) { const p = [x + Math.cos(k / n * 6.2832) * r, z + Math.sin(k / n * 6.2832) * r]; if (this.floor(...p) !== null && [0, 1, 2, 3].every(i => this.floor(p[0] + [.004, -.004, 0, 0][i], p[1] + [0, 0, .004, -.004][i]) !== null)) return p; } return [x, z]; },
+  async start() {
+    const b = $('walk'); if (this.on) return this.stop(true); b.disabled = true; try { await this.bring(); } catch (e) { console.error(e); $('read').textContent = 'Walking could not be loaded. Press the button again to retry.'; return; } finally { b.disabled = false; } if (!site) return;
+    const low = eye[1] - made.floor < .06, from = low ? this.near(eye[0], eye[2]) : this.near(...made.along(-52, 3)), e = made.along(0, 0), y = this.floor(...from) + this.EYE, yaw = low ? V.yaw : Math.atan2(from[0] - e[0], from[1] - e[1]);
+    if (low) V.lens = this.HALF; const turn = ((yaw - V.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; this.walls = LIM; LIM = { tilt: [-1.2, 1.2], far: [1e-5, 9], x: LIM.x, z: LIM.z };          // down to the square, or from where one stands already
+    document.body.classList.add('on-foot'); b.textContent = 'Stop walking'; b.blur(); $('pad').hidden = !(navigator.maxTouchPoints > 0); $('read').textContent = navigator.maxTouchPoints > 0 ? 'Push the ring to walk, drag to look round.' : 'W A S D or the arrows walk, dragging looks round, Shift runs.';
+    this.ready = false; go({ yaw: V.yaw + turn, tilt: low ? Math.max(-.2, Math.min(.1, V.tilt)) : -.13, far: 1e-4, x: from[0], z: from[1], y, lens: this.HALF }, low ? 500 : 2600); const wait = () => { if (!this.on) return; if (glide) return setTimeout(wait, 30); this.ready = true; this.y = null; }; this.on = true; wait(); made.enter().catch(() => {});
+  },
+  stop(up) { if (!this.on) return; this.on = this.ready = false; this.keys.clear(); this.aim = [0, 0]; $('knob').style.transform = ''; LIM = this.walls; document.body.classList.remove('on-foot'); $('walk').textContent = 'Walk'; $('pad').hidden = true; $('read').textContent = SITED; if (up) { V.far = .02; go(site.above(), 2000); } },
+  // one moment of it, before each picture; says whether anything moved
+  move(now) {
+    const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; if (!this.on || !this.ready) return false; const k = this.keys, has = (...a) => a.some(c => k.has(c)) ? 1 : 0; V.yaw += (has('ArrowLeft', 'KeyQ') - has('ArrowRight', 'KeyE')) * 1.6 * dt;
+    let f = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.aim[1], s = has('KeyD') - has('KeyA') + this.aim[0]; const l = Math.hypot(f, s), pace = (has('ShiftLeft', 'ShiftRight') || Math.hypot(...this.aim) > .97 ? this.RUN : this.PACE) * Math.min(1, l) / 100 * dt;
+    if (l > .05) { f *= pace / l; s *= pace / l; const c = Math.cos(V.yaw), n = Math.sin(V.yaw), dx = -n * f + c * s, dz = -c * f - n * s; this.doors(dx, dz); for (let i = 0, m = Math.ceil(pace / .0025); i < m; i++) if (!this.step(dx / m, dz / m)) break; }
+    const y = this.floor(V.x, V.z); let climbs = false; if (y !== null) { const to = y + this.EYE; if (this.y === null) this.y = to; climbs = Math.abs(to - this.y) > 2e-5; this.y += (to - this.y) * Math.min(1, dt * 9); if (!climbs) this.y = to; V.y = this.y; } V.far = 1e-4; V.lens = this.HALF;
+    return l > .05 || climbs || !!has('ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE');
+  }
+};
+{ const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
+  addEventListener('keydown', e => { if (!FOOT.on || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') return FOOT.stop(true); if (!KEYS.includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!FOOT.keys.size) FOOT.last = performance.now(); FOOT.keys.add(e.code); ask(); }, true);
+  addEventListener('keyup', e => { FOOT.keys.delete(e.code); }, true); addEventListener('blur', () => FOOT.keys.clear());
+  const pad = $('pad'), at = e => { const r = pad.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width * .36), y = (e.clientY - r.top - r.height / 2) / (r.height * .36), l = Math.max(1, Math.hypot(x, y)); FOOT.aim = [x / l, y / l]; $('knob').style.transform = `translate(${x / l * r.width * .3}px,${y / l * r.height * .3}px)`; if (!FOOT.busy) { FOOT.busy = true; FOOT.last = performance.now(); } ask(); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); at(e); }); pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) at(e); }); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { FOOT.aim = [0, 0]; FOOT.busy = false; $('knob').style.transform = ''; });
+  $('walk').addEventListener('click', () => FOOT.start()); for (const n of ['above', 'stand', 'garden', 'nave', 'leave']) $(n).addEventListener('click', () => FOOT.stop(), true); }
+
 // ---------- hands
 const hands = new Map(); let moved = 0, gap = 0;
 const hold = () => { stir = performance.now(); const clip = (v, a, b) => Math.min(b, Math.max(a, v)); V.tilt = clip(V.tilt, ...LIM.tilt); V.far = clip(V.far, !site && CITY.ready && CITY.under([V.x, V.z]) ? .3 : LIM.far[0], LIM.far[1]); V.x = clip(V.x, -LIM.x, LIM.x); V.z = clip(V.z, -LIM.z, LIM.z); CITY.pass(); ask(); };
@@ -293,12 +356,12 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); hands.set(e.pointerId, [e.clientX, e.clientY]); if (hands.size === 1) moved = 0; else moved = 99; gap = 0; glide = null; });
 cv.addEventListener('pointermove', e => {
   const p = hands.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-  if (hands.size === 2) { const [a, b] = [...hands.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) V.far *= gap / d; gap = d; slide(dx / 2, dy / 2); }
-  else if (e.buttons & 2 || e.shiftKey) slide(dx, dy); else { V.yaw -= dx * .005; V.tilt += dy * .005; } hold();
+  if (hands.size === 2 && !FOOT.on) { const [a, b] = [...hands.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) V.far *= gap / d; gap = d; slide(dx / 2, dy / 2); }
+  else if (e.buttons & 2 || e.shiftKey) slide(dx, dy); else if (FOOT.on) { V.yaw += dx * .0032; V.tilt -= dy * .0032; } else { V.yaw -= dx * .005; V.tilt += dy * .005; } hold();
 });
 const lift = e => { if (hands.delete(e.pointerId) && !hands.size && moved < 6 && e.type === 'pointerup') tell(e.clientX, e.clientY); gap = 0; };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
-cv.addEventListener('wheel', e => { e.preventDefault(); V.far *= Math.exp(e.deltaY * .0012); hold(); }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); if (FOOT.on) return; V.far *= Math.exp(e.deltaY * .0012); hold(); }, { passive: false });
 cv.addEventListener('keydown', e => { const k = { ArrowLeft: ['yaw', -.1], ArrowRight: ['yaw', .1], ArrowUp: ['tilt', .08], ArrowDown: ['tilt', -.08] }[e.key]; if (k) V[k[0]] += k[1]; else if (e.key === '+' || e.key === '=') V.far *= .88; else if (e.key === '-') V.far *= 1.14; else return; e.preventDefault(); hold(); });
 
 function tell(cx, cy) {                 // follow the look down to the land

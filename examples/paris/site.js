@@ -3,8 +3,9 @@
 // land.js hands over its tools and draws the frame; this file makes the ground, the marks and the place the finished bay stands on.
 window.SITE = async kit => {
   kit = { ...kit, common: (common => (p, sun) => { common(p, sun); if (p.u.uFree) gl_.uniform1i(p.u.uFree, 8); })(kit.common) }; const gl_ = kit.gl;
+  const OPEN = 1.25, SHOWN = `vec3 show(vec3 c){c=c*${OPEN};c=c*(1.+c*.12)/(1.+c*.72);return pow(clamp(c,0.,1.),vec3(1./2.2));}`; let first = CATHEDRAL.outside(SHOWN); first.catch(() => { first = null; });          // the church is made ready beside the city, not after it
   const { gl, prog, tex, store, vao, pixels, wall, FIELD, LIGHT, common, ask } = kit;
-  const [J, px, edge, town, lines, lawn] = await Promise.all([fetch('site.json').then(r => { if (!r.ok) throw Error('site.json'); return r.json(); }), pixels('site.webp'), pixels('cut.webp'), pixels('city.webp'), fetch('city.bin').then(r => { if (!r.ok) throw Error('city.bin'); return r.arrayBuffer(); }), pixels('lawn.webp')]), w = J.w, h = J.h, OPEN = 1.25;
+  const [J, px, edge, town, lines, lawn] = await Promise.all([fetch('site.json').then(r => { if (!r.ok) throw Error('site.json'); return r.json(); }), pixels('site.webp'), pixels('cut.webp'), pixels('city.webp'), fetch('city.bin').then(r => { if (!r.ok) throw Error('city.bin'); return r.arrayBuffer(); }), pixels('lawn.webp')]), w = J.w, h = J.h;
   const Z = new Float32Array(w * h); for (let i = 0; i < Z.length; i++) Z[i] = Math.max(0, (px.a[i * 4] * 256 + px.a[i * 4 + 1]) / 100 - J.river); // metres over the river: half floats keep a centimetre there
   const me = { w, h, Z, ex: 1000, J, kind: px.a, top: Z.reduce((a, b) => Math.max(a, b), 0), floor: (J.floor - J.river) / 100 };
   for (let i = 0; i < Z.length; i++) if (lawn.a[i * 4] > 127 && (px.a[i * 4 + 2] === 0 || px.a[i * 4 + 2] === 32)) px.a[i * 4 + 2] = 96;       // lawns and beds (trees.py)
@@ -34,7 +35,7 @@ float sunny(vec3 p){vec2 g=uvOf(p.xz)*uN-.5,f=fract(g);ivec2 i=ivec2(floor(g)),m
   const tops = new Float32Array(w * h), over = Z.slice(); for (let i = 0; i < over.length; i++) { tops[i] = (town.a[i * 4] * 256 + town.a[i * 4 + 1]) / 10; over[i] = Math.max(over[i], tops[i]); } let all_ = null, bare_ = null; const top0 = me.top, top1 = over.reduce((a, b) => Math.max(a, b), 0);
   me.city = on => { me.houses = on; me.shade = on ? all_ : bare_; me.Z = on ? over : Z; me.top = on ? top1 : top0; };
   const at = ([x, y]) => [(x - w / 2) / 100, (y - h / 2) / 100], [ea, eb] = J.east, along = (a, b) => { const o = at(J.origin); return [o[0] + (ea * a + eb * b) / 100, o[1] + (eb * a - ea * b) / 100]; }; // metres east along the nave, north across it
-  me.at = at; me.along = along;
+  me.at = at; me.along = along; me.metres = (x, z) => { const o = along(0, 0), u = (x - o[0]) * 100, v = (z - o[1]) * 100; return [u * ea + v * eb, u * eb - v * ea]; };
 
   const STONES = `// how much of a pixel the joints take: x in stones, w the joint's share of a stone, f the pixel's width in stones. Exact, so far off the stones keep their mean colour
 float joint(float x,float w,float f){f=max(f,1e-4);float a=x-.5*f,b=x+.5*f;return clamp((floor(b)*w+min(fract(b),w)-floor(a)*w-min(fract(a),w))/f,0.,1.);}
@@ -140,11 +141,16 @@ ${SUNLINE}void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uEye-v
     stands.forEach((_, i) => { const c = along(list[i], 0); within.set([-eb / k, ea / k, 0, 0, 0, 0, 1 / k, 0, ea / k, eb / k, 0, 0, (eb * c[0] - ea * c[1]) / k, -(ea * c[0] + eb * c[1]) / k, -me.floor / k, 1], i * 16); });
   };
   me.set = set;
+  // how high one stands at a place, between the metres round it, or null where a house, the river or a thing in the gardens is
+  const deck = bridges.raise(Z.slice()), solid = new Uint8Array(w * h); for (const t of trees.stand) solid[Math.floor(t.z * 100 + h / 2) * w + Math.floor(t.x * 100 + w / 2)] = 1;
+  me.ground = (x, z) => { const u = x * 100 + w / 2 - .5, v = z * 100 + h / 2 - .5, i = Math.floor(u), j = Math.floor(v), n = Math.round(v) * w + Math.round(u); if (i < 0 || j < 0 || i > w - 2 || j > h - 2 || me.houses && tops[n] > 0 || solid[n] && trees.on || sq.stops(x, z)) return null; const up = deck[n] > Z[n] + .3; if (px.a[n * 4 + 2] === 255 && !up) return null;
+    let s = 0, m = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const q = (j + b) * w + i + a, k = (a ? u - i : 1 - u + i) * (b ? v - j : 1 - v + j); if (Math.abs(deck[q] - deck[n]) < .5) { s += deck[q] * k; m += k; } } return m > .01 ? s / m / 100 : deck[n] / 100; };
+  me.indoors = () => !!(kinds.inside && kinds.inside.bay);
   const kinds = {}, wear = kind => { const k = kinds[kind]; if (bay !== k.bay) { bay = k.bay; g = k.g; for (const [i, G] of [fine, rough].entries()) G.v = k.v[i]; me.lit = ''; } }; let kind_ = 'outside';
-  const raise = kind => { kind_ = kind; return kinds[kind] = kinds[kind] || CATHEDRAL[kind](`vec3 show(vec3 c){c=c*${OPEN};c=c*(1.+c*.12)/(1.+c*.72);return pow(clamp(c,0.,1.),vec3(1./2.2));}`).then(b => { set([42.6]); g = ground(b); link(); const k = kinds[kind] = { bay: b, g, v: [fine.v, rough.v] }; bay = null; wear(kinds[kind_] && kinds[kind_].bay ? kind_ : kind); return k; }, e => { kinds[kind] = null; throw e; }); };
-  me.raise = async () => { await raise('outside'); me.bay = true; }; me.enter = () => raise('inside');
+  const raise = kind => { kind_ = kind; return kinds[kind] = kinds[kind] || (kind === 'outside' && first || CATHEDRAL[kind](SHOWN)).then(async b => { set([42.6]); const g_ = ground(b); await kit.made(); const k = kinds[kind] = { bay: b, g: g_, v: [fine.v, rough.v] }; bay = null; wear(kinds[kind_] && kinds[kind_].bay ? kind_ : kind); return k; }, e => { kinds[kind] = null; throw e; }); };
+  me.raise = async () => { await raise('outside'); me.bay = true; }; me.enter = async () => raise('inside');
   // under the vaults (the church's own metres: 19 m to either hand of the nave's middle, 25 in the crossing's arms, 33 m high) the model that can be entered is drawn
-  me.choose = eye => { if (!me.bay || !kinds.outside || !kinds.outside.bay) return; const i = within, [x, y, z] = [0, 1, 2].map(r => i[r] * eye[0] + i[4 + r] * eye[1] + i[8 + r] * eye[2] + i[12 + r]), in_ = z < 33 && y > -36 && y < 80 && Math.abs(x) < (y > 44 && y < 60 ? 25 : 19); if (in_ && !kinds.inside) me.enter().then(ask, console.error); wear(in_ && kinds.inside && kinds.inside.bay ? 'inside' : 'outside'); };
+  me.choose = eye => { if (!me.bay || !kinds.outside || !kinds.outside.bay) return; const i = within, [x, y, z] = [0, 1, 2].map(r => i[r] * eye[0] + i[4 + r] * eye[1] + i[8 + r] * eye[2] + i[12 + r]), in_ = z < 33 && y > -36 && y < 80 && Math.abs(x) < (y > 19 && y < 35 ? 22.4 : 19); if (in_ && !kinds.inside) me.enter().then(ask, console.error); wear(in_ && kinds.inside && kinds.inside.bay ? 'inside' : 'outside'); };
   // the eye opens wider in the dark of the aisles; everything it sees brightens with it
   me.opens = eye => { me.choose(eye); const i = within, p = eye.map((v, c) => i[c] * eye[0] + i[4 + c] * eye[1] + i[8 + c] * eye[2] + i[12 + c]); return me.open = me.bay && bay && bay.opens && stands.length === 1 ? bay.opens(p) : 1; };
   me.sky = eye => { const k = me.opens(eye) * OPEN; return [.527, .629, .8075].map(v => { v *= k; v = v * (1 + v * .12) / (1 + v * .72); return Math.min(1, v) ** (1 / 2.2); }); };          // the same sky that lights the ground
@@ -179,5 +185,6 @@ ${SUNLINE}void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uEye-v
   me.stand = fit => { const p = along(0, 0), away = Math.min(1.42, Math.max(1.25, fit * .95)), aim = .29;          // metres to the eye / 100: far enough for both towers, and still on the square; the eye 1.7 m up looks at the rose
     return { yaw: Math.atan2(-ea * .99 - eb * .12, -eb * .99 + ea * .12), tilt: Math.asin((.017 - aim) / away), far: away / fit, x: p[0], z: p[1], y: me.floor + aim, lens: Math.min(.62, .43 * Math.max(1, fit)) }; };
   me.garden = fit => { const p = along(176, 5); return { yaw: .75, tilt: .05, far: Math.min(.36, Math.max(.21, .2 * fit)) / fit, x: p[0], z: p[1], y: me.floor + .016, lens: Math.min(.62, .5 * Math.max(1, fit)) }; };          // before the fountain, the eye near 3 m up, the church's east end before it
+  await kit.made();
   return me;
 };

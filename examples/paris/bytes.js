@@ -1,3 +1,6 @@
+// what the city will want, asked for at once; whoever asks later is given the answer already under way
+{const plain=self.fetch,early=new Map();self.fetch=(u,...a)=>{const r=early.get(u);if(r){early.delete(u);return r}return plain(u,...a)};
+ self.EARLY=l=>{for(const u of l)if(!early.has(u)){const r=plain(u);r.catch(()=>{});early.set(u,r)}}}
 function inflate(d,size){const o=new Uint8Array(size);let p=2,b=0,n=0,q=0;// two bytes of zlib's own head
  const bits=k=>{while(n<k){b|=d[p++]<<n;n+=8}const v=b&(1<<k)-1;b>>>=k;n-=k;return v},
   tree=L=>{const c=new Uint16Array(16),at=new Uint16Array(16),v=new Uint16Array(L.length);for(const l of L)c[l]++;c[0]=0;for(let i=1;i<16;i++)at[i]=at[i-1]+c[i-1];L.forEach((l,i)=>{if(l)v[at[l]++]=i});return{c,v}},
@@ -13,7 +16,7 @@ function inflate(d,size){const o=new Uint8Array(size);let p=2,b=0,n=0,q=0;// two
 async function bytes(url){const r=await fetch(url+'.png').catch(()=>null);if(!r||!r.ok){const b=await fetch(url);if(!b.ok)throw Error('missing: '+url);return b.arrayBuffer()}
  const d=new Uint8Array(await r.arrayBuffer()),V=new DataView(d.buffer);let p=8,w=0,h=0,bpp=1,len=0;const parts=[];
  while(p<d.length){const n=V.getUint32(p),t=String.fromCharCode(...d.subarray(p+4,p+8)),at=p+8;if(t==='IHDR'){bpp=(d[at+8]>>3)*(d[at+9]===6?4:1);w=V.getUint32(at)*bpp;h=V.getUint32(at+4)}else if(t==='leNg')len=V.getUint32(at);else if(t==='IDAT')parts.push(d.subarray(at,at+n));p=at+n+4}
- if(!len)throw Error('not a land file: '+url);const z=new Blob(parts),a=inflate(new Uint8Array(await z.arrayBuffer()),h*(w+1)),o=new Uint8Array(h*w);
+ if(!len)throw Error('not a land file: '+url);const z=new Blob(parts),a=typeof DecompressionStream==='function'?new Uint8Array(await new Response(z.stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()):inflate(new Uint8Array(await z.arrayBuffer()),h*(w+1)),o=new Uint8Array(h*w);
  for(let y=0,i=0;y<h;y++){const k=a[i++],q=y*w;for(let x=0;x<w;x++){const l=x>=bpp?o[q+x-bpp]:0,u=y?o[q+x-w]:0;let v=0;if(k===1)v=l;else if(k===2)v=u;else if(k===3)v=l+u>>1;else if(k===4){const c=x>=bpp&&y?o[q+x-w-bpp]:0,A=Math.abs(u-c),B=Math.abs(l-c),C=Math.abs(l+u-2*c);v=A<=B&&A<=C?l:B<=C?u:c}o[q+x]=a[i++]+v}}
  return o.buffer.slice(0,len)}
 {const plain=self.fetch;self.fetch=(u,...a)=>typeof u==='string'&&/\.bin$/.test(u)?bytes(u).then(b=>new Response(b)):plain(u,...a)}
