@@ -2,6 +2,7 @@
 // r = {seed, secs, rain:[mm/h at even times], strikes:[[flash time s, distance km, bearing deg]], sky:[slope of the skyline in %, all the way round]}
 // Measured: a flash makes about 1 MW of sound; rain among trees is 52.2 dB at 1.9 mm/h, 72% of it at 560-1080 Hz.
 // Inferred: pulses of 3 to 7 ms, rain sound rising with the rain rate, sound bending upward as the air cools with height.
+// A strike may bring its own way: x right, y ahead, z up of both ends of each piece, and its pressure against the main channel's.
 // Guessed: the shape of the storm, the cloud channel at 4 km, a 30 dB range for the listener's room.
 function stormSound(r){
   const R=44100,H=22050,C=337,P2=Math.PI*2,n=Math.round(r.secs*R),nh=Math.round(r.secs*H)+1,L=new Float32Array(n),Q=new Float32Array(n);
@@ -12,10 +13,10 @@ function stormSound(r){
   const NW=[.0034,.005,.0072].map(q=>{const a=new Float64Array(N),b=new Float64Array(N);for(let i=0;i<=q*H;i++)a[i]=1-2*i/(q*H);fft(a,b);return[a,b]});
   const AF=[63,125,250,500,1e3,2e3,4e3,8e3],AL=[.1,.4,1,1.9,3.7,9.7,32.8,117],air=f=>{if(f<=63)return .1;let i=0;while(i<6&&f>AF[i+1])i++;return AL[i]+(AL[i+1]-AL[i])*Math.min(1,Math.log(f/AF[i])/Math.log(AF[i+1]/AF[i]))};
   // a crooked line: halve it again and again, each middle pushed aside
-  const crook=(a,b)=>{let p=[a,b];const d=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]);while(d(p[0],p[1])>10){const q=[p[0]];for(let i=1;i<p.length;i++){const l=.13*d(p[i],p[i-1]);q.push([0,1,2].map(k=>(p[i][k]+p[i-1][k])/2+l*nor()),p[i])}p=q}return p};
+  const crook=(a,b)=>{let p=[a,b];const d=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]);while(d(p[0],p[1])>10){const q=[p[0]];for(let i=1;i<p.length;i++){const l=.073*d(p[i],p[i-1])/* the measured crook: 17 degrees a turn on a photograph (Hill 1968) */;q.push([0,1,2].map(k=>(p[i][k]+p[i-1][k])/2+l*nor()),p[i])}p=q}return p};
   const T=[new Float32Array(nh),new Float32Array(nh)],heard=[];
-  for(const[at,km,deg]of r.strikes){const D=km*1e3,an=deg*Math.PI/180,g=[D*Math.cos(an),D*Math.sin(an),0],top=[g[0]+500*nor(),g[1]+500*nor(),4000],w=P2*rnd(),far=[top[0]+4500*Math.cos(w),top[1]+4500*Math.sin(w),4000+400*nor()];
-    const main=crook(g,top),ch=[[main,1],[crook(top,far),.45]];for(let k=0;k<4;k++){const p=main[Math.floor((.25+.65*rnd())*main.length)];ch.push([crook(p,[p[0]+500*nor(),p[1]+500*nor(),p[2]-200-500*rnd()]),.4])}
+  for(const[at,km,deg,way]of r.strikes){const D=km*1e3,an=deg*Math.PI/180,g=[D*Math.cos(an),D*Math.sin(an),0],top=[g[0]+500*nor(),g[1]+500*nor(),4000],w=P2*rnd(),far=[top[0]+4500*Math.cos(w),top[1]+4500*Math.sin(w),4000+400*nor()];
+    let ch;if(way&&way.length){ch=[];for(let i=0;i<way.length;i+=7)ch.push([crook([way[i],way[i+1],way[i+2]],[way[i+3],way[i+4],way[i+5]]),way[i+6]])}else{const main=crook(g,top);ch=[[main,1],[crook(top,far),.45]];for(let k=0;k<4;k++){const p=main[Math.floor((.25+.65*rnd())*main.length)];ch.push([crook(p,[p[0]+500*nor(),p[1]+500*nor(),p[2]-200-500*rnd()]),.4])}}
     const clear=r.sky[Math.round(deg/10)%36]/100*D+D*D/174000,rings=new Map();let first=1e9;
     for(const[p,amp]of ch){let u=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),m=Math.max(1,Math.round(l*2)),kind=Math.floor(rnd()*3);for(let j=0;j<m;j++){const f=(j+rnd())/m,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,z=Math.max(1,a[2]+(b[2]-a[2])*f),d=Math.hypot(x,y,z),t=d/C;first=Math.min(first,t);
       const id=Math.floor(d/400);let o=rings.get(id);if(!o)rings.set(id,o=[0,1,2,3,4,5].map(()=>[]));o[kind+(z<clear?3:0)].push(t,amp/d*l/m*2,x/d,.04/Math.max(.6,km)*Math.max(0,clear-z))}}}

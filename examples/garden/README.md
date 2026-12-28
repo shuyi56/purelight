@@ -1,30 +1,25 @@
-# Garden
+# Pure Light
 
-This is the live garden as one web page: thirteen lands to walk through, with the hour, the season, the weather and the sound all computed as you move. It is an exact copy of the page as it stood on 23 December 2026, just before the cherry trees and their birds joined `arccoast`.
+A garden made of light and water, drawn live in the browser. Nothing in it is a painted picture: the ground, trees, water and
+sound are worked out from the forces that shape them, and every colour from the light that reaches it.
 
 ## Open it
 
-The page has to be served, because a browser won't let a page opened as a plain file read the lands beside it. From this folder, run:
+From this folder, run `python3 -m http.server 8000` and open `http://localhost:8000`. A page opened as a plain file cannot read the
+lands beside it. Name a land in the address to start there, such as `http://localhost:8000/#watergarden`:
+`isle`, `forest`, `grassland`, `wetland`, `watergarden`, `steppe`, `tundra`, `tropics`, `wetvolcano`, `dryvolcano`, `redisle`,
+`chalkisle` and `arccoast`.
 
-```sh
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000`. The Menu button changes the land. You can also name one in the address, such as `http://localhost:8000/#watergarden`.
-
-The lands are `isle`, `forest`, `grassland`, `wetland`, `watergarden`, `steppe`, `tundra`, `tropics`, `wetvolcano`, `dryvolcano`, `redisle`, `chalkisle` and `arccoast`.
-
-It needs a browser with WebGL2 and a real graphics chip to run smoothly.
+It needs a browser with WebGL 2 and a real graphics chip. The first opening takes half a minute or more. The whole folder is about
+135 MB; a visit loads one land and the shared files.
 
 ## What is in it
 
-- `index.html` is the page. It starts `ui.js` and `world.js`, and `world.js` loads one land and then the rest.
-- `view.js` draws, `air.js` and `storm.js` are the weather, and `sound.js` is the sound.
-- `lands/` holds the solved ground, plants and climate of each land. The files at the top are shared by all of them.
+- `index.html` starts `ui.js` and `world.js`, which loads one land. `view.js` draws, `effects.js` lists what each land has,
+  `air.js` and `storm.js` are the weather, `sound.js` the sound.
+- `lands/` holds each land's solved ground, plants and climate; `worlds/` the pictures of the lands.
+- `church/` is the cathedral in the water garden, built stone by stone after Notre-Dame. Its carved figures are left out: the
+  niches stand empty and the bands over the doors are plain.
 
-The whole folder is about 78 MB. A visit loads one land, at 4 to 10 MB, and the shared files.
-
-## Known gaps
-
-- **Some finer rock and hill files aren't published.** `arccoast` asks for four of them, and `grassland`, `wetland` and `watergarden` for one each. The lands open without them, and the browser's console shows them as not found.
-- **The lettering comes from the internet.** Offline, the page uses the computer's own font.
+Lettering: Google Sans and Google Sans Flex, from Google Fonts (SIL Open Font License 1.1). It comes from the internet; offline the
+page uses the computer's own font.
