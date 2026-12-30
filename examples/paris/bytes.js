@@ -1,6 +1,6 @@
 // what the city will want, asked for at once; whoever asks later is given the answer already under way
 {const plain=self.fetch,early=new Map();self.fetch=(u,...a)=>{const r=early.get(u);if(r){early.delete(u);return r}return plain(u,...a)};
- self.EARLY=l=>{for(const u of l)if(!early.has(u)){const r=plain(u);r.catch(()=>{});early.set(u,r)}}}
+ self.EARLY=(l,came)=>{for(const u of l)if(!early.has(u)){const r=plain(u).then(async a=>{if(!came||!a.ok||!a.body)return a;const d=a.body.getReader(),b=[];for(;;){const{done,value}=await d.read();if(done)break;b.push(value);came(value.length)}return new Response(new Blob(b),{status:200,headers:{'content-type':a.headers.get('content-type')||''}})});r.catch(()=>{});early.set(u,r)}}}
 function inflate(d,size){const o=new Uint8Array(size);let p=2,b=0,n=0,q=0;// two bytes of zlib's own head
  const bits=k=>{while(n<k){b|=d[p++]<<n;n+=8}const v=b&(1<<k)-1;b>>>=k;n-=k;return v},
   tree=L=>{const c=new Uint16Array(16),at=new Uint16Array(16),v=new Uint16Array(L.length);for(const l of L)c[l]++;c[0]=0;for(let i=1;i<16;i++)at[i]=at[i-1]+c[i-1];L.forEach((l,i)=>{if(l)v[at[l]++]=i});return{c,v}},

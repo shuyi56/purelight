@@ -1,4 +1,5 @@
 'use strict';
+self.BREATH ||= (() => { let t = 0; const c = new MessageChannel(), l = []; c.port1.onmessage = () => { t = performance.now(); l.shift()(); }; const f = () => new Promise(r => { l.push(r); c.port2.postMessage(0); }); f.due = () => performance.now() - t > 8; return f; })();          // a rest every 8 ms while a long list is worked through (unhurried.py)
 // The houses' clean roofs, from roofs.bin (roofs.py): slate below the break, zinc above it, dormers, and stone walls down to the ground. One unit is 100 m.
 window.ROOFS = async (kit, me, tools) => {
   const { gl, prog, store, vao, FIELD, LIGHT, common } = kit, { w, h } = me, { STONES, RAY, stone, inSight } = tools, faces = window.FACADES(kit, me, tools);
@@ -9,6 +10,7 @@ window.ROOFS = async (kit, me, tools) => {
   const plan = [], P = [], C = [], N = [], steep = [], rest = [], small = [], tiles = [], put = (x, y, z, c, k) => { P.push((x - w / 2) / 100, y / 100, (z - h / 2) / 100); C.push(...c, k); N.push(0, 1, 0); return P.length / 3 - 1; }, face = (i, j, k) => { const [a, b, c] = [i, j, k].map(v => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), u = b.map((v, m) => v - a[m]), v = c.map((v, m) => v - a[m]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = (Math.hypot(...n) || 1) * (n[1] < 0 ? -1 : 1); return n.map(v => v / l); }, facing = (list, i, j, k) => { const n = face(i, j, k); N[k * 3] = n[0]; N[k * 3 + 1] = n[1]; N[k * 3 + 2] = n[2]; list.push(i, j, k); };         // a face is lit by the normal its last corner carries          // k: 0 zinc, 1 slate, 2 plain colour, 4 glass; walls: less than 0, the height of their top
   let p = 0, t = 0, d = 0, was = -1, dormers = 0, gone = 0;
   for (let r = 0; r < roofs; r++) {
+    if (BREATH.due()) await BREATH(); 
     const [n, a, b, form, m, R, G, U, eaves, bears] = head.subarray(r * F, r * F + F), cover = form >> 2, top = [ZINC, SLATE, [lin(R), lin(G), lin(U)]][cover], tile = Math.min(5, Math.floor(Y[p] / 40 / 180)) * 8 + Math.min(7, Math.floor(X[p] / 40 / 170));
     if (tile !== was) { tiles.push({ s: steep.length, r: rest.length, m: small.length, x0: 9, x1: -9, z0: 9, z1: -9 }); was = tile; } const here = tiles[tiles.length - 1], f = P.length / 3, edge = new Map();
     for (let i = p; i < p + n; i++) { const x = X[i] / 40, y = Y[i] / 40, k = put(x, Z[i] / 100, y, top, cover) * 3; here.x0 = Math.min(here.x0, P[k]); here.x1 = Math.max(here.x1, P[k]); here.z0 = Math.min(here.z0, P[k + 2]); here.z1 = Math.max(here.z1, P[k + 2]); }
@@ -28,7 +30,7 @@ window.ROOFS = async (kit, me, tools) => {
     } }
     p += n; t += (a + b) * 3; here.sn = steep.length - here.s; here.rn = rest.length - here.r; here.mn = small.length - here.m;
   }
-  const pr = prog(`in vec3 aP;in vec3 aN;in vec4 aC;uniform mat4 uM;out vec3 vW;flat out vec4 vC;flat out vec3 vN;void main(){vW=aP;vN=aN;vC=aC;gl_Position=uM*vec4(aP,1.);}`,
+  await BREATH(); const pr = prog(`in vec3 aP;in vec3 aN;in vec4 aC;uniform mat4 uM;out vec3 vW;flat out vec4 vC;flat out vec3 vN;void main(){vW=aP;vN=aN;vC=aC;gl_Position=uM*vec4(aP,1.);}`,
     `${FIELD}${LIGHT}${STONES}in vec3 vW;flat in vec4 vC;flat in vec3 vN;uniform sampler2D uS,uAll;uniform vec3 uEye;uniform vec4 uSlate;uniform bool uQuick;out vec4 o;
 ${RAY}void main(){vec4 C=uSlate.a>0.?uSlate:vC;vec3 n=normalize(vN);if(dot(n,uEye-vW)<0.)n=-n;bool wall=C.a<0.;
  vec2 s=texture(uS,uvOf(vW.xz+n.xz*.015)).rg;s.r=dot(n,uSun)<=0.?0.:sunny(vW+n*.012);
@@ -38,7 +40,7 @@ ${RAY}void main(){vec4 C=uSlate.a>0.?uSlate:vC;vec3 n=normalize(vN);if(dot(n,uEy
  if(n.y<.999){if(C.a<.5){float x=m.x/.65;a*=1.-.4*joint(x,.05/.65,fwidth(x));}else if(C.a<1.5)a*=stones(m,vec2(.22,.11),.004);}          // seams run by the nearest 5 degrees, so that the triangles of one slope, rounded to a centimetre, share their lines. Zinc: a batten every .65 m, the sheet's width (Culture ministry's record of the Paris zinc roofers); slate: courses of .11 m
  o=vec4(show(lit(a,n,s.r,1.)),1.);}`);
   const all = [steep, rest, small], from = [0, steep.length, steep.length + rest.length], I = new Uint32Array(steep.length + rest.length + small.length); all.forEach((l, k) => I.set(l, from[k])); const v = vao(pr, [['aP', store(new Float32Array(P)), 3, gl.FLOAT, 0, 0], ['aC', store(new Float32Array(C)), 4, gl.FLOAT, 0, 0], ['aN', store(new Float32Array(N)), 3, gl.FLOAT, 0, 0]], I);
-  const front = faces.make();
+  await BREATH(); const front = faces.make();
   return {
     plan, gone, veil: front.veil, count: roofs, dormers, triangles: I.length / 3,
     draw: (sun, eye, quick, shade, M) => {

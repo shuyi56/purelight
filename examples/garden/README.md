@@ -11,7 +11,7 @@ lands beside it. Name a land in the address to start there, such as `http://loca
 `chalkisle` and `arccoast`.
 
 It needs a browser with WebGL 2 and a real graphics chip. The first opening takes half a minute or more. The whole folder is about
-135 MB; a visit loads one land and the shared files.
+140 MB; a visit loads one land and the shared files.
 
 ## What is in it
 

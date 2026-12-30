@@ -1,5 +1,5 @@
 'use strict';
-// The roots under the 2,369 trees, solved by the root thread (/mnt/project-files/root-network/paris). 18 bytes a piece: two ends in 2.5 cm from the grid's middle and the river's level, two radii in .1 mm, the tree. Thick pieces first.
+// The roots under the 2,369 trees, solved by the root thread. 18 bytes a piece: two ends in 2.5 cm from the grid's middle and the river's level, two radii in .1 mm, the tree. Thick pieces first.
 window.ROOTS = async ({ gl, prog, FIELD, LIGHT, common }, { ask }) => {
   const BARK = [.195, .156, .101];             // oak bark, measured (Juola and others 2022, from the garden's table); that roots wear it is inferred
   const get = (f, as) => fetch('roots/' + f).then(r => { if (!r.ok) throw Error(f); return r[as](); }), [main, index] = await Promise.all([get('main.bin', 'arrayBuffer'), get('index.json', 'json')]);
