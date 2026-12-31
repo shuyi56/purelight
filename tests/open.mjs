@@ -35,11 +35,14 @@ const server = createServer(async (q, r) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const home = 'http://127.0.0.1:' + server.address().port, wrong = [], start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(0) + ' s';
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(page.empty ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader'] : [])] });
-const tab = await browser.newPage({ viewport: { width: 480, height: 300 } });
+// a small window: without a graphics chip every dot is drawn by the processor, and the first pictures took half the time of the whole test
+const tab = await browser.newPage({ viewport: { width: 240, height: 150 } });
 tab.on('pageerror', e => wrong.push('script error: ' + (e.stack || e)));
 tab.on('response', r => { if (r.url().startsWith(home) && r.status() >= 400 && !page.may?.test(r.url()) && !r.url().endsWith('/favicon.ico')) wrong.push('missing: ' + r.url().slice(home.length)); });
 await tab.route(u => u.origin !== home && u.protocol.startsWith('http'), r => r.abort()); // fonts: the test needs no internet
-let late;
+let late, said = '';
+// what the page says it is doing, with the time: a slow or stuck opening then names its own step
+const watch = setInterval(async () => { const t = await tab.evaluate(() => { const at = e => e && !e.hidden ? e.innerText.replace(/\s+/g, ' ').trim().slice(0, 90) : ''; return at(document.getElementById('cover')) || at(document.getElementById('load')); }).catch(() => ''); if (t && t.replace(/[\d.]+/g, '') !== said) { said = t.replace(/[\d.]+/g, ''); console.log(`  ${took()}: ${t}`); } }, 1000);
 try {
   await Promise.race([(async () => {
     await tab.goto(home + page.url, { waitUntil: 'commit', timeout: 30e3 });
@@ -47,7 +50,7 @@ try {
     if (!page.empty) await new Promise(r => setTimeout(r, 3000)); // what goes wrong in the first pictures
   })(), new Promise((_, no) => { late = setTimeout(() => no(Error('not ready after ' + took())), LIMIT); })]);
 } catch (e) { wrong.push(e.message); }
-clearTimeout(late);
+clearTimeout(late); clearInterval(watch);
 const time = took();
 if (process.env.PICTURE) await tab.screenshot({ path: process.env.PICTURE, timeout: 10e3 }).catch(() => console.log('no picture: the page was busy'));
 console.log(`${name}: ${wrong.length ? 'FAILED' : 'opens'} after ${time}`); for (const w of new Set(wrong)) console.log('  ' + w);
