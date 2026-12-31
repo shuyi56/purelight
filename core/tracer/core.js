@@ -1,9 +1,9 @@
 // WebGPU as the garden's core. The page (view.js) asks for the land, plants and water as light and distance for every dot, lays them into its own picture, and draws its sky, effects, eye and glass over them.
 // Whatever the core does not cover yet, the page draws as before: takes() is false then.
 import{loadScene}from'./scene.js';import{Eye}from'./eye.js';
-const here=new URL('.',import.meta.url).href;
+const here=new URL('.',import.meta.url).href,lands=new URL('traced/',document.baseURI).href; // the shaders lie beside this file, each traced land beside the page
 export const CORE=self.CORE={on:false,eye:null,why:'still arriving',got:null,busy:false,perDot:null,w:0,h:0,still:0,dots:0/* a fixed number of dots, for checks */,
- async open(name){try{const scene=await loadScene(here+name+'/',undefined,true);this.name=name;this.eye=await Eye.make(null,scene,here,name);this.why=''}catch(e){this.why=e.none?'this browser has no WebGPU':e.message;console.log('core: '+this.why)}},
+ async open(name){try{const scene=await loadScene(lands+name+'/',undefined,true);this.name=name;this.eye=await Eye.make(null,scene,here,lands+name+'/');this.why=''}catch(e){this.why=e.none?'this browser has no WebGPU':e.message;console.log('core: '+this.why)}},
  // may the core draw this state? s: what the page knows about now
  takes(s){if(!this.on)return this.no('switched off');if(!this.eye)return this.no(this.why);if(this.eye.errors.length){this.on=false;return this.no('the chip stopped: '+this.eye.errors[0])}for(const[k,v]of Object.entries(s.not))if(v)return this.no(k);this.why='';return true},
  no(w){if(!this.why){this.seen=0;this.kept=null}this.why=w;return false},
