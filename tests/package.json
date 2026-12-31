@@ -1,0 +1,6 @@
+{
+  "name": "purelight-tests",
+  "private": true,
+  "scripts": { "files": "node --test files.test.mjs", "open": "node open.mjs" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

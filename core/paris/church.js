@@ -3,6 +3,7 @@
 // CATHEDRAL.outside  the finished church as it stands today (tools/solvers/masonry, PR 478, packed by pack.py). What stands inside it comes with `enter`, when the eye goes in
 // CONTEXT its code shares the canvas's one WebGL with the model: see build/effects/cathedral.js, whose two-state wrapper stands below as it is
 {
+const CODE = new URL('.', document.currentScript.src).href;          // the scripts lie beside this one; the church's files lie beside the page
 const cv = document.getElementById('c'), ask = () => self.FRANCE && self.FRANCE.ask();
 self.FRAME = 1; let gl;          // land.js opens the canvas's context, with its own wishes, before anything here runs
 const C = self.CATHEDRAL = {
@@ -22,7 +23,7 @@ give(s){const g=gl;this.ON.forEach((n,i)=>s.on[i]?g.enable(g[n]):g.disable(g[n])
 into(){if(this.in)return;this.in=true;this.turns=(this.turns||0)+1;this.mine=this.take(this.slow());if(!this.its){this.its=this.fresh();const{vp,sc,df,dm,cm,bf,be,cc,cd,cf,ff,po,ua,fy,pm,pa}=this.its;this.note={vp,sc,df,dm,cm,bf,be,cc,cd,cf,ff,po,ua,fy,pm,pa}}this.give(this.its);queueMicrotask(()=>this.out())},
 out(){if(!this.in)return;this.its=this.take(this.note);this.give(this.mine);this.mine=null;this.in=false},
 glass_(){const T=this,g=gl,o={canvas:cv,get drawingBufferWidth(){return g.drawingBufferWidth},get drawingBufferHeight(){return T.high||g.drawingBufferHeight}};for(const k in g)if(!(k in o)){const v=g[k],w=this.notes[k];o[k]=typeof v!=='function'?v:w?(...a)=>{if(!T.in&&!T.lent)T.into();if(T.in)w(T.note,...a);return v.apply(g,a)}:(...a)=>{if(!T.in&&!T.lent)T.into();return v.apply(g,a)}}return o},
-  script(f) { return new Promise((r, x) => { const s = document.createElement('script'); s.src = f; s.onload = r; s.onerror = () => x(Error('missing: ' + f)); document.head.append(s); }); },
+  script(f) { return new Promise((r, x) => { const s = document.createElement('script'); s.src = CODE + f; s.onload = r; s.onerror = () => x(Error('missing: ' + f)); document.head.append(s); }); },
   async outside(show) {
     gl = cv.getContext('webgl2'); const [pack] = await Promise.all([bytes('church/church.bin'), this.script('church/files.js'), this.script('church/live.js'), this.script('church/bay.js')]); let inner = null; churchFiles('church/', pack, () => inner = inner || bytes('church/inside.bin').catch(e => { inner = null; throw e; }));
     const g = this.glass_(), church = await loadBay(g, 'church/', async () => { self.FRAME++; }, show), ONE = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);

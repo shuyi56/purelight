@@ -5,8 +5,9 @@ A small model of France in the browser. Paris stands on it 100 times life size: 
 hear the choir and the organ, and climb the west towers. Its robed figures are left out: the niches stand empty and the bands over the doors are
 plain. The kings over the doors and the Virgin before the rose are our own carving, with no scan or photograph behind them.
 
-From this folder's parent, run `python3 -m http.server 8000` and open `http://localhost:8000/paris/#paris`. Without `#paris` it opens on
+From the top of the repository, run `python3 -m http.server 8000` and open `http://localhost:8000/examples/paris/#paris`. Without `#paris` it opens on
 the whole of France. It needs a browser with WebGL 2.
+The page's code is in [`core/paris`](../../core/README.md); this folder holds the page and its data.
 
 ## Sources
 
