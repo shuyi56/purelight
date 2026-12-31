@@ -16,3 +16,11 @@ Scripts are found from the script that loads them; data is found from the page. 
 itself and names the scripts here in its `<script src>`. Serve from the top of the repository, so that both can be reached.
 
 There is no build step. The scripts are plain files, loaded as they are.
+
+## Tests
+
+- `node --test tests/files.test.mjs` takes a few seconds and needs only Node: every script and data file parses, and every file that is named is there.
+- `cd tests && npm install && npx playwright install chromium`, then `node tests/open.mjs garden` from the top: opens a page in a browser and
+  fails on a script error, a missing file or a page that is not ready in 105 seconds. The pages are `home`, `garden`, `paris` and `tracer`.
+
+GitHub runs all of them on every pull request, and on the default branch before the site is deployed (`.github/workflows/site.yml`).

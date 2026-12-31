@@ -1,0 +1,71 @@
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main, claude/project-thread-v55k7d] # the default branch; only that one is ever deployed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node --test tests/files.test.mjs
+
+  open:
+    name: open ${{ matrix.page }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [home, garden, paris, tracer]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: tests
+      - run: node tests/open.mjs ${{ matrix.page }}
+
+  deploy:
+    needs: [files, open]
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # until Settings > Pages > Source says "GitHub Actions", GitHub publishes the branch by itself and refuses this deployment
+      - id: source
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$type" != workflow ]; then echo "::warning::Not deployed from here: set Settings > Pages > Source to GitHub Actions. Until then GitHub publishes the branch by itself, tested or not."; fi
+      - if: steps.source.outputs.type == 'workflow'
+        uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - if: steps.source.outputs.type == 'workflow'
+        run: mkdir _site && cp -r index.html .nojekyll README.md core docs examples _site/
+      - if: steps.source.outputs.type == 'workflow'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
+      - if: steps.source.outputs.type == 'workflow'
+        id: deploy
+        uses: actions/deploy-pages@v5
