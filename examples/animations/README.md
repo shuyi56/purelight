@@ -1,10 +1,22 @@
 # Animations
 
-Scenes filmed in our own renderers. Nothing is painted on afterwards, and every clip plays in real time. Each caption says which physics makes the motion. **Draft** means that the clip shows something that isn't on the live page yet.
+Scenes filmed in our own renderers, on the coast of Japan. They play in real time. The pictures below loop with a jump at the end; the videos are smoother, at 24 frames a second. **Draft** means that the clip shows something that isn't on the live page yet.
 
-In all three clips we chose the camera's place, the date, the hour, the wind and the cloud. Every tree in sight is a cherry, on the coast of Japan. The frames are cropped to leave out the tops of other trees.
+## The Japanese garden in December
 
-The pictures below loop with a jump at the end. The video files are smoother, at 24 frames a second.
+![Yellow ginkgo leaves drifting down onto a dark, still pond with red maples above it and pines behind](japanese-garden.webp)
+
+[Watch the video](japanese-garden.mp4) (8 seconds, no sound)
+
+16:12 on 10 December, in almost no wind. Ginkgo leaves fall on a pond that was raked that morning.
+
+## The mirror world
+
+![The camera rolls over from a wood reflected in a pond to the real one, then moves in on a stone lantern as a leaf lands and its rings bend the reflection](mirror-world.webp)
+
+[Watch the video](mirror-world.mp4) (21 seconds, with music)
+
+**Draft.** The same pond at 15:54 on 8 December, with no wind. The film opens inside the reflection, and then the camera rolls upright. The garden is two still pictures; the falling leaves and the rings they make on the water are worked out for each frame and laid over them. The music is Bach's Prelude in C (BWV 846), played by a computed piano and mirrored while the picture is upside down.
 
 ## Cherry trees in full bloom
 
@@ -12,11 +24,7 @@ The pictures below loop with a jump at the end. The video files are smoother, at
 
 [Watch the video](full-bloom.mp4) (3 seconds)
 
-**Draft.** 10:00 on 27 March, in a wind of 5 m/s.
-
-- **How the blossom moves.** Thin twigs bend as beams joined end to end, and each flower nods on its own stalk. In a wind of 6 m/s, a twig typically moves 9 mm and a flower 4 mm on its stalk.
-- **Where the pink comes from.** A petal is a clear, grainy sheet with a little red pigment that takes out green light. How much pigment was our choice, set to the palest pink of a real garden cherry on a colour chart.
-- **What is wrong.** A few shoots at the edge of the crowns are bare or seem to hang loose. The longest shoots probably swing farther in strong wind than real ones do.
+**Draft.** 10:00 on 27 March, in a wind of 5 m/s. Twigs bend in the wind, and each flower nods on its own stalk.
 
 ## Falling petals
 
@@ -24,14 +32,7 @@ The pictures below loop with a jump at the end. The video files are smoother, at
 
 [Watch the video](falling-petals.mp4) (4 seconds)
 
-**Draft.** 10:00 on 28 March, in a wind of 8 m/s after days of 3 m/s.
-
-- **Whose petals they are.** Each petal leaves its own flower, and the flower shows the gap.
-- **What lets a petal go.** Over a flower's last two days, its hold on each petal weakens. The wind pulls with the square of its speed. Calm air leaves loose petals waiting on the tree, and a rising wind takes them all at once.
-- **How it falls.** A petal sinks at 0.81 m/s in still air (measured), turning over and over, while gusts and eddies carry it along.
-- **What we guessed.** How fast the hold weakens, how strong a wind takes a firm petal, how much wind gets inside the crown, and how far a petal slides sideways.
-- **What we set for the clip.** Up to 160,000 petals may be in the air at once. The live page's limit is 3,000, under the same rule.
-- **What is wrong.** Petals pass through twigs.
+**Draft.** 10:00 on 28 March, in a wind of 8 m/s after days of 3 m/s. Each petal leaves its own flower when the wind pulls harder than the flower holds it.
 
 ## Petals close up
 
@@ -39,4 +40,4 @@ The pictures below loop with a jump at the end. The video files are smoother, at
 
 [Watch the video](petals-close-up.mp4) (4 seconds)
 
-**Draft.** The same day and hour, in a lighter wind of 6 m/s, seen from about a metre away. Each flower nods on its stalk while the whole shoot swings.
+**Draft.** The same day and hour, in a wind of 6 m/s, from about a metre away.

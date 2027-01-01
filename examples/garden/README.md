@@ -1,7 +1,6 @@
 # Pure Light
 
-A garden made of light and water, drawn live in the browser. Nothing in it is a painted picture: the ground, trees, water and
-sound are worked out from the forces that shape them, and every colour from the light that reaches it.
+A garden drawn live in the browser, with thirteen lands to walk in.
 
 ## Open it
 

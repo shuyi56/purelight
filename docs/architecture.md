@@ -1,66 +1,17 @@
 # Purelight architecture for software engineers
 
-23 December 2026
+Purelight is a way to compute how physical things behave when they are joined together. Each thing is described by its measurements and material properties, and a program works out the rest.
 
-Purelight is a way to compute how physical things behave when they are joined together. Each thing is described by its measurements and material properties, and a program works out the rest. Nobody shapes the result by hand.
+**Describe each part in its own words, agree on what passes between the parts, and don’t type in anything the program can work out.**
 
-The architecture in one sentence: **describe each part in its own words, agree on what passes between the parts, and don’t type in anything the program can work out.**
+- [The five rules](#the-five-rules) and [how the pieces fit](#how-the-pieces-fit)
+- [Procedural generation](#procedural-generation), with three worked cases and the program as pseudocode
+- [One formula, several materials](#one-formula-several-materials)
+- [A new subject](#a-new-subject), [best practices](#best-practices), [limitations](#limitations) and [future work](#future-work)
 
-The motivation comes first, then the design. Section 1 applies it to procedural generation. Section 2 shows how the same formulas found links between materials that look nothing alike.
+## Why it is built this way
 
-## Motivation: a system you can hand off
-
-**Can we build a system that you can hand off to an AI to work with, in the language it wants to speak?**
-
-That is the question behind this project. The AI should be able to work in the system, extend it, and be checked while it does. Everything else in the design serves that.
-
-An AI can write a solver quickly. It can also write one that looks right and is wrong, and it does so with the same confidence. It starts each job without the last one’s memory, and it can’t ask a colleague what a strange number in the code was for. People joining a project have the same trouble, only more slowly.
-
-So what matters has to live in the system itself, where it can be read and tested. Nothing important can stay in somebody’s head.
-
-### In the language it wants to speak
-
-We began in the language of shapes: move this point, make that curve rounder. It worked badly. An AI can’t feel a curve under its hand, a shape doesn’t say why it is the way it is, and fixing one place spoiled another.
-
-It went better in the language of equations, operators, ports and symmetries. An AI can read a law, derive from it, turn it into code and test it. Two people, or two AIs, can also check the same line and get the same answer.
-
-| Said in shapes | Said in the language of the design |
-| --- | --- |
-| Make the mountains in the middle higher | Which cause is missing there? Add the Izu arc and solve again |
-| Smooth out that pucker | Two edges differ in length. Which one is wrong? |
-| Make the water look more natural | Bubbles, surface and bed are one layer. Solve them together |
-
-It is also the language the physics is written in. That is why one description can serve the person, the AI and the solver, with nothing lost in translation between them. The person’s side of it is to learn to ask for causes instead of shapes.
-
-### How each point of the design answers the question
-
-The points are in the order the design presents them.
-
-**The five rules**
-
-| Design point | How it helps an AI work in the system |
-| --- | --- |
-| **1. A thing has a shape it wants and a place it’s held** | It can describe any new part by filling in the same two things, so it never starts from a blank page. |
-| **2. Parts meet at doorways** | It can work on one part and read only that part and its ports. The rest needn’t fit in its memory. |
-| **3. Where two views overlap, they must agree** | It gets a second opinion on its own work, from a route it didn’t write. |
-| **4. Solve only what’s left free** | It has fewer numbers to invent, and so fewer places to be wrong and still look right. |
-| **5. Check against reality afterwards** | It can’t make a result look good by copying the answer. |
-
-**The pieces**
-
-| Design point | How it helps an AI work in the system |
-| --- | --- |
-| **Ports have no caller** | It doesn’t have to guess who goes first. The order test tells it. |
-| **A small set of types** | Every part has the same form, so having read one, it can read the next. A type also says what a number means: a motion or a force, and its unit. |
-| **One owner per value** | It can ask where a number came from and get an answer from the code. |
-| **Cached stages** | It can try many changes, because each one rebuilds only what depends on it. |
-| **Limits on time and memory** | It learns early that a model is wrong, before it spends hours tuning it. |
-| **Four kinds of test** | It is told that it is wrong, by how much and where, without a person reading the code. |
-| **Declared scaffolds** | It can take a shortcut openly, and the next AI can see it, size it and remove it. |
-| **An order for finding causes** | When something fails, it has a list to work down, so it doesn’t patch. |
-| **One shared basis** | It speaks one language for rock, light, plants and cloth, and what it learns on one can carry to the next. |
-
-Physics suits this well. A balance either closes or it doesn’t, whoever wrote the code, so an AI can be told that it is wrong without a person reading every line.
+The system is meant to be handed on, to a person or to an AI. Either should be able to read it, extend it and be checked while doing so, without asking what a strange number in the code was for. So everything that matters is written down in the system itself: each part’s laws, where each number came from, and the checks on each result.
 
 ## The five rules
 
@@ -151,11 +102,11 @@ So a part never asks for “the stiffness of skin”. It asks for the stiffness 
 
 Every link in a chain names its owner: the shared model, the material table, an earlier stage, or another part through a port. A number typed in by hand is allowed only as a recorded failure, together with the name of whatever should be supplying it.
 
-This rule finds real bugs. One solver stated the same constraint three times, so 35 equations held only 31 independent facts and the solver failed. Written once, it is 25 equations and 25 facts, and that solve finished in 2.3 seconds.
+A constraint is also written once. Stated twice, it gives the solver equations that hold no new facts, and the solve can fail.
 
 ### Overlaps are compared
 
-Two solvers in the library each work out the same mass by different routes. A check on their shared port compares the two, with a warning at 2 % and a failure at 10 %. When it was last recorded they agreed to 0.36 %. The longer-term fix is a single function that both parts call.
+When two parts work out the same quantity by different routes, a check on their shared port compares them, with a warning limit and a failure limit.
 
 ## A small example: a seal and a door
 
@@ -237,21 +188,9 @@ A stage over any limit, or one that hasn’t converged, is marked `REDESIGN`. We
 - **Run-time checks** are the promises and port checks, graded OK, warning (`WARN`) or failure (`STOP`) on every run.
 - **Reality checks** compare the finished result with published measurements. They report a gap and change nothing.
 
-## Scaffolds and bent rules
+## Bent rules
 
 You can’t break a rule without breaking the system. Do it silently, and every result built on it is wrong with nothing to say so. The only safe way is to declare it: name the break, make sure it can be switched off, and measure the error it causes. We call that a **bend**. A **scaffold** is a bend that holds something up while the real piece is being built, much like a mock or a feature flag.
-
-### How a bend differs from a patch
-
-|  | Hidden patch | Declared bend |
-| --- | --- | --- |
-| Purpose | Make the result look right | Learn what a rule does, or keep working while a piece is missing |
-| Visible in the result | No | Yes, by name and size |
-| Switched off | Often can’t be | Gives back the unbent result exactly |
-| Effect | Unknown | Measured against the unbent run |
-| Accepted as finished | It slips through | Only once it is removed, or an error limit has been agreed for it |
-
-The five rules still hold. A value typed in by hand stays graded as a failure while the bend is in place, so a bend allows an experiment and does not allow a release. Fitting to a photo is not an ordinary bend, because it uses up the test data. It needs explicit approval.
 
 ### What a declaration would hold
 
@@ -286,7 +225,7 @@ In the seal example, the bend is “treat the door as rigid”. Its distortion i
 
 ### Relaxing a contract on purpose: a ray tracer
 
-Our ray tracer draws a landscape by following rays of light. Following every ray in every picture is too slow for a tablet, so while you move it deliberately does less than its contracts promise. At the big waterfall this cut the work from 6.1 to 1.9 rays per dot.
+Our ray tracer draws a landscape by following rays of light. Following every ray in every picture is too slow for a tablet, so while you move it deliberately does less than its contracts promise.
 
 | The full contract | What it does instead | It goes back to full work when |
 | --- | --- | --- |
@@ -295,23 +234,17 @@ Our ray tracer draws a landscape by following rays of light. Following every ray
 | Look at every dot in every picture | Rechecks still places only now and then | You stop moving, or the dot shows moving water |
 | Show each dot exactly as computed | Blends dots that can’t settle with their neighbours, from sharp to smooth | The dot has enough looks of its own: 4 for still ground, 40 for falling water |
 
-All of it is measured against a separate, slow tracer that takes none of these shortcuts. Average brightness is within about 4 % at the big waterfall and on a grassy bank. The pool under the fall is about 9 % too bright and still has to be fixed. Those figures cover the first three rows together. Blending came later, and we have measured its effect on speckle but not on brightness.
+A separate, slow tracer takes none of these shortcuts and is the check for the fast one.
 
 The pattern works for any part:
 
 1. **Keep an exact reference.** Write it separately and let it be slow. If the fast version is the only one, nobody can say how wrong it is.
 2. **Name the contract you relax.** Relax one at a time where you can, so each error has a cause.
-3. **State the error you accept, and measure the worst spot.** The average hid the pool.
+3. **State the error you accept, and measure the worst spot.** An average can hide it.
 4. **Write down when it tightens again.** The condition must be something the code can test, such as a count of looks.
 5. **Keep the approximation out of the stored data.** The tracer blends only the picture it shows. The stored picture stays unblended, so blur never builds up.
 
-The reference needs checking too. The slow tracer once drew that same pool a third to a half too bright, and the fast one exposed the fault because it had been written independently.
-
-### What we have learned from bending
-
-- **Releasing a rule can find the faulty one.** When a solver can’t match a measurement, release one group of rules at a time and see which release closes the gap. In one solver, releasing a single rule cut the gap from 11.4° to 1.2°, which showed where to look.
-- **A bend can help for the wrong reason.** In the same solver, releasing a different rule cut the gap to 1.4°, but only by letting a part slide through the surface it should rest on. Always look at how the result moved as well as how far.
-- **Exact removal is achievable.** A recent model change sits behind a switch. With the switch off, the build matches the previous version to the last bit.
+The reference needs checking too, so the two are written independently.
 
 ## When something won’t agree
 
@@ -322,9 +255,9 @@ Look for the cause in this order:
 3. A missing constraint, or a missing piece such as a layer of material.
 4. Two parts solved separately that are really one.
 
-## Section 1. Procedural generation: one application of the design
+## Procedural generation
 
-The design above says nothing about landscapes. This section applies it to one use, growing worlds from rules, and everything we learned there sits inside it: the claims, the basis, three worked examples and the program as it runs.
+This section applies the design to one use: growing worlds from rules.
 
 ### The idea: grow a land, survey it, draw its map
 
@@ -337,28 +270,13 @@ map       = project(survey, camera)        the flat picture, to scale
 seen      = read(map, eye)                 what a person sees in it
 ```
 
-Mapmakers solved the same problem long ago: how to put a land too large to hold onto a sheet that a person can read, and know how wrong the sheet is. Each of their habits has its place here.
-
-| The surveyor’s habit | What it becomes here |
-| --- | --- |
-| **Fix a few control points first,** and hang everything else on them | The seed and the causes. All the rest is derived from them |
-| **Work from the whole to the part.** Set the wide network, then fill in between | Solve the large land first, then the ground near the viewer inside it, so small errors can’t add up to a large one |
-| **Take a sight** from a station along a straight line | A ray, followed from the camera back to the light |
-| **Choose the projection,** and say what it distorts | The camera. It keeps directions and gives up distance |
-| **Sight from two stations** to find how far away a thing is | Two eyes. The small difference between their views gives depth |
-| **Draw to a scale.** Leave out what the reader couldn’t see | Detail follows the eye. A sharp eye separates about 3 cm at 100 m, so anything finer there is wasted |
-| **Close the traverse.** Walk round, return to the start, and measure the gap | Swap the order of two steps, or add up the rock, water and light, and measure what is left over |
-| **Print the error on the map** | Each picture is compared with a slower, exact one, and the difference is stated |
-
 Three rules follow for the software:
 
 1. **The map never changes the land.** If a picture looks wrong, either the survey is wrong or the land is. Nobody retouches the sheet.
 2. **One land has many maps.** A new camera, a second eye or another hour needs a new survey or a new sheet, and never a new land.
 3. **The map may ask for more survey.** The view can say where finer detail is needed. The laws alone decide what is found there.
 
-The rest of this section fills in the idea: first the land and its light, then the claims, the cases, and the whole program.
-
-### Procedural generation and the tracer: one world, known by its light
+### The seed, the causes and the laws
 
 Procedural generation means making content from rules instead of by hand. The usual way is to shape random noise until it looks right. Here the rules are physics, and the look is whatever they produce:
 
@@ -375,7 +293,7 @@ world = solve(seed, causes, laws)
 
 Each law is a **solver**, a program that works out one kind of physics. Two solvers meet at a **port**, which passes one matched pair between them: a motion and a force. Four rules follow.
 
-1. **Only the seed and the causes are kept.** Everything else is cache. Delete it and it grows back the same. We solved the isle in Case 1 twice, and the two results matched to the last bit (measured).
+1. **Only the seed and the causes are kept.** Everything else is cache. Delete it and it grows back the same. Anything random inside a solver must be fixed, or counted as part of the seed.
 2. **A new world is a new seed or a new cause, never new code.** The volcanic isle and Japan run on the same land solver with different causes.
 3. **Constraints compose.** Adding one is adding a part with ports. If its effect commutes with the others, meaning the order makes no difference, it can go in anywhere. If not, the order or a joint solve is part of the design.
 4. **Structure comes from the solve.** The start is bland on purpose. If a valley or a pattern had to be typed in, a cause is missing.
@@ -388,17 +306,7 @@ A generator is then built in the same order every time:
 4. Compare with the real thing, only now.
 5. Read the gap as the next missing cause, and go back to step 2.
 
-#### How small can a seed be?
-
-We tested this on an earlier island generator of ours, by changing its seed numbers and solving again (measured):
-
-- **Which island you get takes many numbers.** The smallest seed we found holds 1,093 numbers, about 1.8 KB. It keeps 96 to 100 % of the big rivers on three islands. Small valleys still move.
-- **What kind of island you get takes few.** One number, the hardness of the rock just above the sea, mostly sets how high the land stands (correlation 0.92 over 12 seeds).
-- **A hidden seed is easy to miss.** That solver works on scattered points. Drawing the points again kept only 24 % of the big rivers, so the points belong to the seed too.
-
-The last result is a warning for rule 1. Anything random inside a solver must be fixed or counted as part of the seed, or the world can’t be made again.
-
-#### Why the generator and the tracer must be coupled
+### The generator and the tracer
 
 The generator grows the world. The tracer follows light through it to a viewer. Each needs something only the other has, so the two are defined together:
 
@@ -419,79 +327,13 @@ detail  = the size one dot of the picture covers, at each place
 
 **What “only with light” means.** Light is all that reaches a viewer. Two worlds that send out the same light look the same from everywhere, so for a picture they are the same world. That gives one test for every part: *what does it do to light?* A leaf is how much light it reflects, passes on and takes away, and in which directions. Anything that can’t change the light at a dot doesn’t have to be grown at that size.
 
-A description by light can then be complete only if the two are coupled:
-
-- **Without the tracer, the generator doesn’t know what matters.** It must guess the light that plants grow by, and guess how fine to go.
-- **Without the generator, the tracer has only surfaces.** It can show a leaf, but not say why it is there or what lies between two samples when the viewer steps closer.
-- **With two separate descriptions, they drift apart.** Growth would follow one light and the picture would show another.
-
-We have met both kinds of failure (measured):
-
-- **Guessed light.** Reeds were first grown with a typed-in guess of how open their place was. Neighbouring patches then disagreed, and the sunlight on their leaves differed by 13 %. Grown in the pond’s own light, they differ by 9 %, and each clump reads as one plant mass.
-- **Two descriptions.** The tracer had its own rule for drawing willow leaves. It drew nearly half of the leaf area as single round leaves as big as a whole spray, and the tree looked like pale slabs. The tree itself had been grown correctly.
-
 Two rules keep the coupling honest. Finer detail must average back to the coarser version, or the world changes as you walk toward it. And looking never changes the world: a viewer decides how finely it is worked out, not what is there.
 
 **Where the idea stops.** Light describes the world, but it doesn’t cause all of it. Rock, rain, roots and plates act in the dark. They stay in the generator as causes, and light is how we judge the result.
 
 **What exists today.** The coupling is partial. Plants do grow by light, and the tracer reads the grown world. But the growth uses its own simpler model of light, which leaves out what the water mirrors upward. The picture doesn’t yet tell the generator how fine to grow, and the loop between them isn’t solved as one.
 
-The three cases below use this formulation. They differ only in what the causes are.
-
-### Claims and evidence
-
-The rules came out of building things, and three cases shaped them most:
-
-1. **Two isles and Japan** show how physics is composed, one constraint at a time.
-2. **Water lilies** add light, and the person who looks at it.
-3. **Meadows** add living things, over years and over generations.
-
-Before the cases come the consequences for software, and the basis all three share. Each case then shows how it is put together, its equations, and what emerged. It ends with the claim we made, the evidence for and against it, and what we changed. The work was done on 22 and 23 December 2026.
-
-Each number carries a label where it matters:
-
-- **Measured:** one computed result compared with another, or with a published measurement.
-- **Slow machine:** a time taken on a computer with no graphics chip. Only the ratio is useful.
-- **Estimated:** it depends on an input we inferred or guessed.
-
-We ran the volcanic isle, Japan and the checks on light in the basis section again for this document. The other figures were recorded as the work was done.
-
-#### The six claims, answered by each example
-
-Every example answers every claim. **Shown** means we ran it and measured it. **Partly** means that some of it was run, or that some of it was set by us. **Not shown** means the example gives no support.
-
-| Claim | Isles and Japan | Water lilies | Meadows |
-| --- | --- | --- | --- |
-| **1. Physics is easy to compose** once every part has the same form. | **Shown.** Joining eruptions to rain added one term to one equation. Salt added one to the sea. | **Shown.** The surface splits light into two shares that add up to 1. No new law was needed. | **Shown.** Shade and wet ground multiply. No new law was needed. |
-| **2. The order test says how to join two parts.** | **Shown.** Of 148 pairs, 96 can run in any order and 52 run one way. The pushes on the sea need one joint solve. | **Partly.** The eye can come last, but the eye’s own steps have a fixed order. | **Partly.** Shade and wet can swap. Eating can’t, so each day is split into eight turns. |
-| **3. Structure comes from causes,** and nobody draws it. | **Shown** for the valleys, the central mountains and the sea’s seam and eddies. Japan’s arc is set by us. | **Partly.** Far blue, near dark and long streaks came out. We set where the lilies stand. | **Partly.** A late-flowering race came out. We chose the eight kinds of plant. |
-| **4. A wrong result means a missing cause,** not a wrong setting. | **Shown.** Tuning moved Japan’s overlap by a point at most. Adding the Izu arc made its central mountains. In the sea, loops that wouldn’t balance pointed to the water’s own height. | **Shown.** Correcting one part of white water made it worse. Treating three parts as one cut the error from 0.104 to 0.023. | **Partly.** Grazers of 277 tonnes pointed to a missing cost. Hunters still die out, and we don’t know why. |
-| **5. It reads and runs like ordinary software:** typed, modular, parallel. | **Partly.** One solver makes both lands. It isn’t on the typed library, and commuting pairs don’t run in parallel yet. | **Partly.** Stored light and the viewer are separate modules, and rays run in parallel. Light has no port. | **Not shown.** Each solver is its own program, and the two aren’t joined. |
-| **6. Much physics is hidden in craft,** and the engine can turn it into laws. | **Partly.** Landscapers and moss gardeners showed how the ground is covered. The rock came from geology alone. | **Shown.** Growers’ rules set the pond, and their leaf size agrees with a law that never saw it. | **Partly.** The haymaker’s date splits a plant kind in two. The pace of that is guessed. |
-
-#### Why craft holds physics
-
-A craft is a long experiment. People tried things on real material for generations and kept what worked. They wrote the result down as a rule for the hand: sweep the leaves, plant at this depth, cut in July. The rule seldom says why.
-
-We use the engine to recover the reason, in three steps:
-
-1. **Read the rule as a cause.** “Sweep the leaves” says that fallen leaves act on moss.
-2. **Write the cause as a term** in a law, with a measured constant where one exists.
-3. **Solve, and compare** with what the craft reports. The craft’s numbers stay out of the solve wherever they serve as the check.
-
-This is how it solves real problems: a craft names the cause that a wrong result was missing. Each example below gives the insights that mattered most, and Section 2 adds four more crafts. The evidence is a handful of cases, all chosen by us.
-
-### What this means for software
-
-The design makes physics look like ordinary well-built software: typed interfaces, separate modules and functions applied in a chain. Some of that runs today, and some only follows from the design:
-
-| Implication | In the code today | Follows from the design |
-| --- | --- | --- |
-| **Type checks** | A value must be marked as a motion or a force. A part that needs a partner refuses to run alone | Refusing a wrong unit or a mismatched basis |
-| **Modularity** | Parts were moved onto the library one at a time, and two still match their original code exactly | Swapping one engine for another at a port |
-| **Readability** | Each part lists its inputs, stages, ports and checks in one place | Reading a whole world as one short chain |
-| **Parallel physics** | Rays, and separate pieces of one problem, run on several processor cores | Running parts that commute at the same time |
-| **Chains of operators** | Stages run in order and are stored one by one | Reordering or merging steps automatically |
+### Parts as software
 
 #### Type checks
 
@@ -508,25 +350,15 @@ That turns some physics mistakes into type errors, which can be caught before an
 
 #### Modularity
 
-A part knows its own physics and its ports, and nothing about what is on the other side. The volcanic isle and Japan show the benefit: they share one land solver, and only the causes differ. A change also stays local. Each stage is stored under a key made from its settings, its code and the stages before it, so changing one stage never rebuilds the ones before it.
-
-#### Readability
-
-The physics can be read off the program, because each law is one step with a name:
-
-```text
-land = steps(build, drain, cut and lay, creep)
-```
-
-A reader can ask of each step what it takes in, what it changes and what it must keep constant. When a result is wrong, there is a short list of places to look.
+A part knows its own physics and its ports, and nothing about what is on the other side. The volcanic isle and Japan share one land solver, and only the causes differ. A change also stays local. Each stage is stored under a key made from its settings, its code and the stages before it, so changing one stage never rebuilds the ones before it.
 
 #### Parallel physics
 
 Commuting is also a rule for parallel work. If A then B gives the same result as B then A, neither needs to wait for the other’s result. Their changes can be worked out side by side and combined.
 
-In the landscape, 96 of 148 pairs passed that test, so about two thirds of the pairs set no order. **We haven’t used this yet.** The library still runs one stage after another. What does run in parallel is simpler: independent rays, separate pieces of cloth, and the same land under different climates.
+The library doesn’t use this yet: it runs one stage after another. What does run in parallel is simpler, such as independent rays and separate pieces of cloth.
 
-#### Composition as a chain of operators
+#### Joining parts: the swap test
 
 An **operator** is a step that takes a state and returns a new one. Composing physics means applying one after another:
 
@@ -535,33 +367,17 @@ state after one step  =  creep( cut( build( state )))
 A and B commute when     A(B(state)) = B(A(state))
 ```
 
-The gap between the two sides of the second line is what the swap test measures. When the gap is small, taking shorter turns shrinks it further. Case 1 works this out with numbers.
+The gap between the two sides of the second line is what the swap test measures. When the gap is small, taking shorter turns shrinks it further. [Case 1](#the-equations) works this out with numbers.
 
-A chain can be written for any steps. The stronger tools, such as merging many steps into one or solving by fixed shapes, need steps that are linear. Rivers, lava and living things aren’t.
+What the comparison shows decides how two parts are joined:
 
-#### Why it works: the timepiece
-
-A mechanical watch is made from parts that are cut separately. They fit because everyone agrees beforehand on the shape and spacing of the teeth. The design works for the same reason:
-
-| In a watch | In Purelight |
+| What the comparison shows | How to join them |
 | --- | --- |
-| The agreed size and spacing of the teeth | The shared form: amounts of patterns, and a motion paired with a force |
-| Two wheels meshing | Two parts joined at a port |
-| The mainspring | The causes, which put energy in |
-| The train of wheels | The chain of operators |
-| Setting the watch against a trusted clock | Checking against the real thing, after it is built |
+| The order makes no difference | Run them in any order |
+| Only one of them affects the other | Run that one first |
+| Each affects the other | Solve them together, or take turns short enough that the order stops mattering |
 
-Three things follow from the agreed teeth:
-
-- **The number of agreements stays small.** Each part fits one standard, not every other part.
-- **What passes between parts can be counted.** Motion times force is work, so energy lost or made up at a join shows.
-- **Most parts hardly push back.** A joint solve is needed only where both sides push, and in the landscape no pair of the 148 did strongly enough.
-
-A watch also shows what goes wrong. Moving the hands to the right time doesn’t mend a slow watch, and tuning a result until it matches doesn’t mend a missing cause.
-
-The likeness ends at the order of assembly. Every wheel in a watch must turn with its neighbours, while many of our parts can be run in any order, or left out to see what changes.
-
-### The basis the cases share
+### The shared basis
 
 A **basis** is a set of patterns that a part uses to describe itself. Its state is a list of amounts, one for each pattern:
 
@@ -581,37 +397,20 @@ For a drum, the patterns are the ways its skin can ring. For land, they can be a
 
 This is also where commuting comes from. If two effects only make the same patterns larger or smaller, their order can’t matter. If one effect turns a pattern into a mix of others, it can.
 
-#### Why it matters to light
+#### Light in the shared basis
 
-**Light adds.** Light from the sun and light from the sky pass through each other unchanged. Each source can be solved alone, and the results are summed. In our check, the sum and the joint solve agree to 15 digits (measured).
-
-**A few patterns can carry a lot of light.** We described the light a clear sky sends to a matt surface with a short list of patterns over direction (measured, against the full sum over the sky):
-
-| Patterns used | Typical error, for a low to a high sun |
-| --- | --- |
-| 1 | 49 to 51 % |
-| 4 | 13 to 5 % |
-| 9 | 1.2 to 0.4 % |
-
-**The size of a dot splits the patterns in two.** Patterns broader than one dot of the picture have to be drawn. Finer ones can’t be seen one by one, so only their average counts. The average can be taken in steps: averaging over 3 dots and then 4 matches averaging over 5 in one go, to 0.004 % (measured). The average must be taken on the light itself, before the eye or the screen bends it, because after that the sum no longer holds.
-
-**One reader works both ways.** The renderer turns amounts into a picture. Run backwards, the same step turns a picture into amounts, so a photo can be compared with a result pattern by pattern. In a made-up test, every amount the camera could see came back to 15 digits (measured). Patterns it can’t see are reported as blind spots, not guessed.
-
-#### Where it stops
-
-- **Hard shadows need many patterns.** A sharp edge isn’t a sum of a few smooth ones, so the tracer still follows a ray to the sun.
-- **Leaves tie place and viewer together.** Beyond about 10 m, one stored pattern was enough as the viewer moved. Around a single tree it took about three, because leaves cover and uncover each other (measured).
-- **The backward reader is narrow.** It exists for fine strands on a curved surface. On a drawn picture instead of exact numbers, it was 16 degrees off on average. Nothing reads a photo of a landscape this way yet.
-- **Light has no two-way port yet.** In the code, the tracer only reads the other parts. Nothing passes back through a port, which is the coupling still missing above.
-- **The code names each basis but doesn’t compare them.** Two parts could exchange numbers on different grids, and the library wouldn’t stop them.
+- **Light adds.** Each source can be solved alone, and the results are summed.
+- **The size of a dot splits the patterns in two.** Patterns broader than one dot of the picture have to be drawn. Of finer ones only the average counts. It must be taken on the light itself, before the eye or the screen bends it.
+- **One reader works both ways.** The renderer turns amounts into a picture. Run backwards, the same step turns a picture into amounts, so a photo can be compared with a result pattern by pattern. Patterns the camera can’t see are reported as blind spots.
+- **Hard shadows need many patterns,** so the tracer follows a ray to the sun instead.
 
 ### Case 1: Turtle Island, a volcanic isle and Japan
 
 #### How Turtle Island is solved
 
-Turtle Island is small enough to walk across, with a waterfall, a sand spit and several rivers. It got its name from the picture below, which nobody drew as a turtle.
+Turtle Island is small enough to walk across, with a waterfall, a sand spit and several rivers.
 
-Its sea used to be separate pieces: one for the height of the waves, one for their crests, one for the level of the tide, and random eddies offshore. None of them moved the water along the shore. Now one equation does all of it. Waves, wind, tide, rivers, salt, the height of the water and the ocean outside all push on the same current.
+One equation moves its sea. Waves, wind, tide, rivers, salt, the height of the water and the ocean outside all push on the same current.
 
 ![Turtle Island from above: grey hills in a blue sea of fine flow lines, with gold river water along the shore, a spit and bay at the left, and lines meeting in a seam at the right](images/turtle-island.jpg)
 
@@ -638,49 +437,9 @@ The tide and the ocean outside come in at the edge of the map. River water is 2.
 waves + wind + tide + salt = drag + carried across + change in time
 ```
 
-“Carried across” is the motion that the current itself brings over the loop. The turning of the water round a loop can only change by what pushes along the way. This law isn’t ours. Kelvin showed in 1869 that the turning lasts when nothing pushes, and Bjerknes added in 1898 what happens when the water isn’t equally heavy everywhere. What we do is use it twice: once to solve, because the loop round the island fixes how much water passes on each side, and once to check, because every other loop has to balance too.
+“Carried across” is the motion that the current itself brings over the loop. The turning of the water round a loop can only change by what pushes along the way. This is the circulation law of Kelvin (1869) and Bjerknes (1898). It is used twice: once to solve, because the loop round the island fixes how much water passes on each side, and once to check, because every other loop has to balance too. A loop that doesn’t balance says that a push was left out.
 
-**Why it has to be one solve.** We took each push away in turn and measured the current within 120 m of the shore (measured on a coarse early version, before salt and tide):
-
-| Taken away | The current near shore changes by |
-| --- | --- |
-| Wind | 71 % |
-| Waves | 62 % |
-| The main river | 26 % |
-| None, but each push solved alone and the results added | 50 % |
-
-**How missing causes showed themselves.** A loop that doesn’t balance says that something is pushing which we left out:
-
-| What was missing | What gave it away | After adding it |
-| --- | --- | --- |
-| The water’s own height | Loops stayed open through the tide, and a flooded river ran out at 3.4 times the speed of a long wave | The worst gap round the island on a common day fell from 17 % to 2 % |
-| The ocean’s own motion outside | The answer kept changing from one round to the next | The change per round in a flood fell from 21 % to 6 %, and a solve without tide from 31 s to 13 s |
-| Salt | The slope cancels only if all the water weighs the same, and river water doesn’t | The current near shore changed by about 15 % on a common day and 30 to 40 % in a flood |
-
-Salt is the odd one. The loops looked closed without it, and we found it by asking what the loop law takes for granted.
-
-**What appeared by itself:**
-
-- **The sea parts and meets.** It divides off the north-west shore, passes on both sides, and joins again in a seam off the east shore.
-- **Two small eddies** sit just behind the meeting point and turn opposite ways.
-- **The main river splits at its mouth.** One arm runs north along the spit at 1.7 m/s and curls round its tip into the bay. The other turns south into an eddy about 130 m across.
-- **River water hugs the shore** as a thin gold band.
-
-Parting and meeting isn’t special to this shore. On six other islands and a plain round one, the current parted once and met once in all 64 cases we checked. How much more water turns one way than the other grows with how long the island is for its width: 1 % for the round one, 13 % for Turtle Island, and 31 % for one nearly four times as long as it is wide.
-
-**A first test on a real sea.** We gave a simpler form of the equation the measured sea bed off Japan’s Pacific coast, and the tide’s height along the open edge as satellites see it. It carries the tide alone, without the water’s own momentum, and adds the moon’s direct pull and the weight of the ocean’s own tide. Seven harbour gauges were read only after the solve:
-
-| Height of the tide | Miss at Choshi | Miss at the other six harbours |
-| --- | --- | --- |
-| The equation | 0.8 cm | 0.8 to 2.7 cm |
-| The edge tide spread inward, with no equation | 3.0 cm | 1.8 to 4.9 cm |
-| The equation, with the earth not turning | 3.4 cm | Not compared |
-
-The equation came closer at all seven. The earth’s turning does the work here, by holding the tide against the coast. The match at Choshi is good to about 1 cm, which is how far it moves when the map is made larger or smaller.
-
-One guess showed itself here too. With the moon’s direct pull added, Choshi got worse, from 0.5 to 1.5 cm on a coarser map. The cause was the ocean’s own weight, which we had entered as a guessed 9 %. Added up from the whole ocean’s tide instead, it brought Choshi to 0.8 cm, and the seven harbours came closer on average than with neither.
-
-**How far to trust it.** Through a common day’s tide, every loop closes to 3 % or better in all twelve hours. The current still shifts by 1 to 4 % each half hour, because the eddies move. Limitations lists what is guessed and what is still open.
+The pushes are solved together. Each depends on the current that the others make, so solving them one by one and adding the results gives a different answer.
 
 #### How a volcanic isle is grown
 
@@ -696,7 +455,7 @@ This is another isle, and a much bigger one. It starts as a smooth cone with no 
 
 The isle as constraints are added, and the real island it was compared with afterwards.
 
-The full run covers 1.4 million years in 140 steps and takes about 25 s. The two slides carried off 375 and 346 km³, against published estimates of about 300 and 450 for the island we compared with. One valley drains the crater, as on the real island.
+The full run covers 1.4 million years in 140 steps.
 
 #### How Japan is built by adding constraints
 
@@ -704,20 +463,17 @@ Japan uses the volcanic isle’s solver and the same laws of rain and rock. Only
 
 The lines of the trenches, the plate edges and the distance of the volcanoes behind each trench are **given**, from published maps and measurements. They carry much of the outline. Which parts become land, how high they rise and where the mountains stand are solved.
 
-| Constraints in the run | Land, thousand km² | Mean height | Highest point | Land shared with the real map | Highest fifth in the right place |
-| --- | --- | --- | --- | --- | --- |
-| 1. Trenches, plate pressure and rain | 546 | 367 m | 1,481 m | 49 % | 53 % |
-| 2. Volcanoes, crust worn from below, a stretched south | 506 | 368 m | 1,932 m | 51 % | 56 % |
-| 3. The Izu arc pushing in from the south | 577 | 522 m | 2,880 m | 55 % | 72 % |
-| 4. Room above the sinking plate, the dent Izu made, a push from the north | 468 | 553 m | 3,309 m | 57 % | 68 % |
-| 5. Deep crust that flows, and thinner crust at the edges | 438 | 434 m | 2,821 m | 56 % | 76 % |
-| The real land | 366 | 392 m | 2,747 m | 100 % | 100 % |
+The constraints are added in this order, each on top of the ones before:
 
-Each row keeps everything above it. “Land shared” is the area that is land in both maps, divided by the area that is land in either. By chance, 20 % of the highest fifth would fall in the right place.
+1. Trenches, plate pressure and rain
+2. Volcanoes, crust worn from below, a stretched south
+3. The Izu arc pushing in from the south
+4. Room above the sinking plate, the dent Izu made, a push from the north
+5. Deep crust that flows, and thinner crust at the edges
 
 ![Six maps: Japan solved with one more group of constraints in each of five maps, with the real coast in red, and the real land](images/japan.jpg)
 
-Japan as constraints are added, one map for each row of the table. The red line is the real coast, drawn on afterwards.
+Japan as constraints are added, one map for each step. The red line is the real coast, drawn on afterwards.
 
 How the constraints join:
 
@@ -774,7 +530,7 @@ z = 0.15 (H − 30) km      where the crust is thicker than 30 km
 z = 0.22 (H − 30) km      where it is thinner, under the sea
 ```
 
-The 0.15 is what floating gives for crust of 2,800 kg/m³ on rock of 3,300. It explains why the Izu arc mattered so much. A mountain of 3 km needs 20 km of extra crust, and squeezing alone never supplied it. The result then goes into the same rain equation as `b`.
+The 0.15 is what floating gives for crust of 2,800 kg/m³ on rock of 3,300. The result then goes into the same rain equation as `b`.
 
 Two laws read the total and so must come after the sum:
 
@@ -792,96 +548,18 @@ Here `h` is the depth of crust below 20 km, and `stiffness` is how slowly that c
 - **Room is found by search.** Rock with nowhere to lie is passed to its neighbours, up to 400 times.
 - **Slides aren’t joined at all.** When and where a flank fails is typed in.
 
-**The check.** With rain alone, the volcanic isle lost 72,254,838,330 m³ of rock, and the sea received 72,254,838,330 m³ (measured).
+**The check.** The rock lost by the land must equal the rock received by the sea.
 
-#### Emergence and findings
+#### The ground cover
 
-We call something **emergent** when no input states it. What we put in doesn’t count, however good it looks.
+Two crafts supply its rules.
 
-| What came out | Emergent, or set by us? | How it compares |
-| --- | --- | --- |
-| The sea parts, passes round Turtle Island and meets in a seam, with two eddies behind it | Emergent. We set the wind, the waves and the rivers | Parted once and met once in all 64 cases on other islands. No comparison with a real shore yet |
-| The main river splits at its mouth | Emergent | No comparison yet |
-| A branching network of valleys on a smooth cone | Emergent | Too many small valleys and too few large ones |
-| Longer rivers drain larger areas by a steady rule: length grows as area to the power 0.70 | Emergent | Real rivers are usually near 0.6 |
-| One valley drains the crater | Emergent | As on the real island |
-| How much rock the two slides carried, 375 and 346 km³ | Emergent, but we set when and where | Estimates of about 300 and 450 km³ |
-| Japan’s central mountains | Emergent, from Izu’s crust arriving. We set its path and speed | Highest fifth in the right place: 56 % without Izu, 72 % with it |
-| Japan’s longest river, 275 km | Emergent | 254 km when the real land is measured the same way |
-| Japan’s arc shape and its rows of volcanoes | Set by us, through the trench lines | Not evidence |
+- **Landscaping.** Ground is one cover made of layers: grass, low herbs, fallen leaves and shrubs. It closes over the soil and thins gradually toward sand, rock and deep shade. Grass on thin soil is limited by how many of its roots fit, and it starts where the highest storm wash ends. Shrubs are sown with the trees, and light, water and soil decide where they stand.
+- **Moss gardening.** Gardeners sweep fallen leaves, pull the grass and keep the trees that shade the moss. So moss is solved against its rivals: leaf fall, grass, and the light through the crowns.
 
-**What we found:**
+#### The cherry trees
 
-- **The pattern comes from feedback.** Water cuts most where most water runs, which draws in more water. A smooth cone can’t stay smooth.
-- **Which valley wins is chance. That valleys form isn’t.** Moving the solver’s scattered points on an earlier island kept only 24 % of its big rivers.
-- **The middle of Japan is a collision.** Rain, squeeze and volcanoes together reached 1,932 m. Adding Izu took the highest point to 2,880 m.
-- **The river length is weaker evidence than it looks.** The version without Izu or volcanoes gave 293 km, so the width of the land may set most of it.
-
-#### The key insights from craft: the landscaper and the moss gardener
-
-Geology gave the isles and Japan their rock. Landscaping gave them ground you can walk on.
-
-**The landscaper’s insight.** Ground is one cover, made of layers. Grass, low herbs, fallen leaves and shrubs close over the soil together, and the cover thins gradually toward sand, rock and deep shade. Bare gaps and hard edges are signs that something is wrong underneath.
-
-**What it changed.** Turtle Island’s grass had stood in separate tufts on bare sand and soil. Read as a landscaper would, the patches pointed to five faults. In each, a second rule disagreed with the plants’ own solve:
-
-- Sand wiped out grass that was growing on it.
-- Shade was counted twice.
-- Clover, daisies and other low herbs held ground, but their leaves were never drawn.
-- The grass ended in a wall at the beach. Now it creeps out and thins over a few metres.
-- Distant tufts were drawn as a few fat clumps.
-
-With the five removed, the cover closed from the beach up under the trees. Three rules followed. Grass on thin soil is limited by how many of its roots fit. Grass starts where the highest storm wash ends. Shrubs are sown with the trees, and light, water and soil decide where they stand: 89 came up round the river mouth, none placed by hand.
-
-The piece of Japan’s coast that you can walk on was cut from the solved land, and the same ground rules cover it.
-
-**The moss gardener’s insight.** Gardeners who keep moss hardly plant it. They sweep fallen leaves by hand, pull the grass, and keep the trees that shade it. Moss is what remains when its rivals are taken away.
-
-**What it changed.** We read their work as a list of causes: leaf fall, grass, and light through the crowns. Turtle Island’s ground cover is now solved with all three. On dry soil under full grass, moss could hold 15 % of bare ground. Shade alone left 13 %, fallen blades 12 % and rain caught by the grass 9 %. All three together left none.
-
-**How strong it is.** Partly shown. The closed cover was judged by eye, and we haven’t compared it with measured ground. How far grass creeps is inferred, and the way fallen blades lie on moss is guessed. Deep in the wood, our tree trunks carry 0 to 2 % moss, where 31 % was measured on real beeches. We haven’t checked the ground rules on Japan’s coast by themselves. The valleys and mountains came from geology alone, with no craft behind them.
-
-#### A photograph: cherry trees by the stream
-
-![A clear stream between green banks, lined with cherry trees in full white blossom under a blue sky](images/sakura.jpg)
-
-The walkable piece of Japan’s coast in our renderer, at 10 in the morning on day 85 of the year. The frame is cropped along the bottom edge and not otherwise retouched.
-
-This scene adds one more craft to Japan. The trees are Somei-yoshino, the cherry planted along streets and rivers, and an arborist’s rules grew them:
-
-- **Planting:** on both banks, 9 m apart, in full sun.
-- **Shape:** a clear trunk, a few strong limbs, and winter pruning of crowded shoots.
-- **Flowers:** where a cherry grower expects them, on short spurs that form in a shoot’s second year.
-- **Opening day:** set by a published law of spring warmth.
-
-One tree was grown for 45 years and planted 22 times, turned and scaled, because every Somei-yoshino is a copy of the same tree. No photograph went into the build.
-
-**What it shows about composing.** The blossom is one new part, added to a finished world. It reads the warmth, light and ground that were already there.
-
-**What surprised us.** The arborist hardly changes the tree’s size. With nobody pruning, its height, girth, leaf and flowers stay within 2 %, because shade inside the crown sheds the same shoots. Pruning matters for headroom and for the first limbs.
-
-**How strong it is.** We compared the trees with 183 measured street trees after the build. At 45 years ours are 9.0 m tall against 9.5 m, and 11.0 m wide against 12.4 m. Their trunks are 22 % too thin. Fallen petals vanish instead of drifting, and the grass still grows as if the wild trees we cleared were standing.
-
-#### The argument from this case
-
-**Claim we started with.** Connected parts should be solved together, and a poor match calls for better settings.
-
-**Evidence.**
-
-- **A missing cause beats any setting.** Changing the settings one at a time left Japan’s overlap at 48 to 49 %. Adding the Izu arc made the central mountains.
-- **Causes correct each other.** Row 4 gave a better coast with mountains that were too high. Letting deep crust flow in row 5 cost a point of overlap and corrected the heights, so we kept it.
-- **On land, few effects need a joint solve.** We took each effect in the wider landscape away in turn and recorded what changed in the others. Of 148 pairs that meet, 96 can run in any order, 52 run one way, and none has to be solved together (measured).
-- **The sea does need one.** Waves, wind and river solved alone and added up miss Turtle Island’s current by 50 %. Joined in one equation, their loops balance.
-- **The same lesson holds for small things.** A waterfall’s strands looked as even as a comb, and two rounds of tuning barely helped. The river solver already knew how water parts round each stone at the edge, and the fall ignored it. Connecting the two fixed the spacing.
-
-**Evidence against it.**
-
-- **The shapes are still wrong in places.** The real isle has a few great valleys, and ours has many small ones. Its five largest river basins hold 31 % of the land, and ours hold 15 %. Its middle slope is 15 degrees, and ours is 6.
-- **Japan is still a fifth too large.** Slopes are about half the real ones, and the plain around Tokyo stands about 600 m too high. The Inland Sea and the northern straits don’t open. The gains in the table also depend on the order in which we added the causes.
-- **Time changes the answer.** Moss and a river cutting its valley differ by 3 % in height when their order is swapped over 1,000 years, and by 16 % over 100,000 (estimated). Taking turns more often closes the gap.
-- **A missing law counts as no effect.** The count of 148 uses only the laws we had written. The current round Turtle Island wasn’t one of them, and once we wrote it, its pushes had to be solved together.
-
-**What it changed.** We measure how much each side pushes back, over the time that matters, and join only the pairs that need it. After two weak rounds of tuning we stop, and list the causes we left out.
+The trees by the stream are Somei-yoshino, grown by an arborist’s rules. They stand on both banks, 9 m apart, with a clear trunk, a few strong limbs and winter pruning. Flowers sit on short spurs that form in a shoot’s second year, and a published law of spring warmth sets the day they open. One tree is grown for 45 years and planted 22 times, turned and scaled, because every Somei-yoshino is a copy of the same tree.
 
 ### Case 2: water lilies
 
@@ -977,57 +655,12 @@ The last two lines are one equation with two sizes in it. For a stem at 1.5 m an
 
 - **The steps of the eye don’t commute.** The screen bends bright values, so averaging after it gives the wrong brightness. The averages must come first.
 - **Two eyes aren’t in the tracer.** The two-eye picture is `½ (left + right)`, made from two traces. That is a rule of thumb, since real sight favours the stronger edge.
-- **The fast picture is an approximation.** It stores the light at each place and treats leaves as sending it equally in all directions. The errors under “Evidence” below are the cost.
-- **Ripples tilt the mirror.** They are built from 360 separate waves that follow the wind. With 32 waves the water looked woven.
+- **The fast picture is an approximation.** It stores the light at each place and treats leaves as sending it equally in all directions.
+- **Ripples tilt the mirror.** They are built from 360 separate waves that follow the wind.
 
-#### Emergence and findings
+#### The planting
 
-| What came out | Emergent, or set by us? | How it compares |
-| --- | --- | --- |
-| Blue water far out and dark water near | Emergent. No colour was given to the surface | What anyone sees at a pond |
-| Long streaks under the willows | Emergent, from tilted ripples | They look too regular when there are few waves |
-| A near stem that almost vanishes | Emergent, from the distance between the eyes | The geometry is certain. No viewer has tested the picture |
-| White lily flowers | Emergent. All 8 runs began with a random colour and ended white | White, as in common wild water lilies |
-| Strong scent in every run | Partly set by us, through a guessed reach of 2 m | Such lilies are fragrant |
-| Flowers 6.5 cm wide | Emergent | Too small: real ones are 8 to 15 cm |
-| Leaves of 34 cm radius | Emergent | Wrong: real ones are about 12.6 cm |
-| The lilies’ places in the pictures | Set by us, through the pond’s own growth rules | Not evidence about light |
-
-The flower and leaf rows come from a separate solver that lets a lily evolve. Its results aren’t used in the pictures.
-
-**What we found:**
-
-- **Colour can come from a missing fact about an eye.** The first lily runs gave dark purple flowers. From far off, a bee sees by brightness and not by colour, and a dark flower is lost against dark water. With that added, every run went white. We already knew that real ones are white, so this is a weaker test than it looks.
-- **Flower size follows scent, not visitors.** With bees at a fifth, half or five times their number, the width stayed at 6.5 cm. Changing the reach of the scent from 0 to 4 m moved it from 10.8 to 4.2 cm.
-- **The leaf is a finding too.** It came out almost three times too large, so some cost of a large leaf is missing from the laws.
-
-#### The key insight from craft: the water gardener
-
-**The insight.** A lily pond with open water is kept, not found. Growers set each plant under about 0.6 m of water, give it a circle 1.7 m wide, leave about half the surface open, and take out leaves as they yellow.
-
-**What it changed.** Our rule for wild lilies let them spread in rafts down to 2.3 m of water. The pond now follows the growers: one plant every 2.1 m, at their depth, with old leaves removed. The open half is what lets the water mirror the sky.
-
-**How strong it is.** Shown, on one point. Our law for wild lilies gives a leaf 18.6 cm wide at that depth. Growers list 14 to 20 cm, and that number was kept out of the build. This isn’t the evolving lily in the table above, whose leaves come out far too large.
-
-#### The argument from this case
-
-**Claim.** Work that doesn’t depend on the viewer should be done once, and any shortcut needs an exact version beside it.
-
-**Evidence.**
-
-- **The split holds.** It agrees with a separate full trace of the same view to 3.6 % on leaves, 2.4 % on petals and 1.5 % on water (measured). A picture took 0.94 s instead of 1.23 s (slow machine).
-- **Stored light saves work elsewhere too.** Remembering the light at each place in the landscape cut the rays for a 4 m step from 20.3 to 4.8 million. The gap to a full trace was 2.3 %, against 2.1 % for tracing everything afresh (measured).
-- **A contract can be relaxed if the error is watched.** Rays per dot at a big waterfall fell from 6.1 to 1.9, and an exact version measured the cost each time.
-- **Two versions find what one can’t.** The fast tracer and the slow reference disagreed about the pool under that waterfall. The reference was wrong: it drew the sea a second time inside the pool, which made it a third to a half too bright (measured).
-
-**Evidence against it.**
-
-- **“This stays the same” can be false.** We assumed that a river’s picture could be carried along with its current. That gave a 21 % error after four frames, against 4.6 % for holding the picture still (measured). The visible waves stand in place while the water runs through them.
-- **Fixing half a fault can make it worse.** The formula for white water was off by 0.104. Correcting only the scattering raised that to 0.164. Treating bubbles, surface and bed as one layer brought it to 0.023 (measured).
-- **The pictures aren’t sight.** The two-eye picture is a plain average, and real sight favours the stronger edge. The ripples in the stored-light picture are too regular, because that water had only a few waves.
-- **No viewer has tested them.** The numbers about eyes come from published measurements.
-
-**What it changed.** Every picture is now split into what the scene holds and what the viewer adds. A reference is something to test, not the truth. “This stays the same” is a claim to measure before anything is built on it.
+Growers set each lily under about 0.6 m of water, leave about half the surface open and take out leaves as they yellow. The pond follows them, with one plant every 2.1 m. The open half is what lets the water mirror the sky.
 
 ### Case 3: meadows
 
@@ -1035,22 +668,17 @@ The flower and leaf rows come from a separate solver that lets a lily evolve. It
 
 Living things compose in the same way. Plants share light, water and ground. Insects share nectar and carry pollen. Nobody places a species: it stays where it can pay its costs.
 
-**Ecology** runs over years. We added a pond to a meadow and changed nothing else (sixth year, averages of three gardens, estimated):
-
-|  | Meadow alone | With a pond |
-| --- | --- | --- |
-| Clover plants | 1,138 | 455 |
-| Evenness of the mix (higher is more even) | 4.4 | 6.1 |
+**Ecology** runs over years.
 
 ![The same meadow in its sixth year, covered in clover without a pond, and more mixed with one](images/meadow-and-pond.jpg)
 
-The same meadow on the same August day, without and with the pond.
+The same meadow on the same August day, without and with a pond.
 
 **Evolution** runs over generations. New kinds appear as small random changes to old ones. There is no score to aim for: a kind lasts if the food it gathers covers the cost of its body.
 
 ![Five stages of a flower and its visitor over 53 million simulated years, and a chart of flower depth and bill length closing on each other](images/flower-and-visitor.png)
 
-An early run of flower and visitor evolving together. Trust the order of events more than the dates, because the pace of change is a guess.
+An early run of flower and visitor evolving together. The pace of change is a guess.
 
 #### The equations
 
@@ -1105,75 +733,20 @@ A flower kind spreads when it sets more seed for what it costs than the average 
 
 Several constants here are guesses, including the 0.35, the 1.7 and the 0.02.
 
-#### Emergence and findings
+#### The mowing
 
-| What came out | Emergent, or set by us? | How sure |
-| --- | --- | --- |
-| Less clover across the meadow once a pond is added, 1,138 plants to 455 | Emergent | Average of three gardens, with estimated inputs |
-| Plants on the wet rim that flower in August, as a race of their own | Emergent. We set the mowing date, which gives late flowers a safe place | Dates depend on a guessed pace of change |
-| Flower visitors between 30 and 620 mg | Emergent, in 11 of 12 runs | A honeybee weighs about 100 mg |
-| How deep the flower is | Emergent, and mostly chance | It differs from run to run |
-| Bill and flower matching to 0.4 mm | Partly set by us, since the touch law rewards a close fit | Shows that the law works, not that nature does this |
-| Which plants grow in the meadow | Set by us, as a list of eight kinds | Not evidence |
+The hay cut is a force with a date and a place. The date decides which plants get to set seed, and the wet rim of the pond, where the mower can’t go, is left uncut. Without the cut, a meadow turns into wood.
 
-**What we found:**
+### Light, sound, time and weather
 
-- **Effects travel through a third party.** The pond thinned clover far from the water. Its rim flowers drew the bees away in late summer, and no law links pond and clover directly.
-- **One rule can split a kind in two.** Mowing on one date was enough to pull the rim and the meadow apart in time. About 30 % of the rim’s seeds still have a meadow father, so the split isn’t complete.
-- **Bodies show missing costs.** Grazers of 277 tonnes came from a cost we had left out. We learned more from that than from the runs that looked right.
-- **Lasting hunters did not emerge.** Either a law is missing or a guessed amount is wrong, and we don’t know which.
+These four read one world. Time moves it first, and then the picture and the sound can be taken in either order, because seeing and hearing change nothing. The order is season, weather, sunlight, then land, water and plants, then picture and sound.
 
-#### The key insight from craft: the haymaker
-
-**The insight.** A meadow is made by its cut. Haymakers mow on a date, and that date decides which plants get to set seed. Without the cut, a meadow turns into wood.
-
-**What it changed.** The cut went in as a force with a date and a place. On the wet rim, where the mower can’t go, a late-flowering race formed by itself. On our flood plain, a run without the hay cut gave willow two fifths of the plain.
-
-**How strong it is.** Partly shown. Both effects came out of runs, but the pace of evolution is guessed and we have no measured meadow to compare with.
-
-#### The argument from this case
-
-**Claim.** The rules that compose rock and water also compose living things. State the food and the physics, and the forms follow.
-
-**Evidence.**
-
-- **Adding one part at a time finds the cause.** The pond’s water didn’t thin the clover, because a bare pond left 1,055 plants. The flowers on its wet rim did. They drew the bees in late summer, so clover set fewer seeds even far from the water.
-- **Flower and visitor come to fit.** The visitor’s bill ended within about 0.4 mm of the flower’s depth. The depth itself was chance.
-- **Size came out right without being asked for.** In 11 of 12 runs the flower visitors settled between 30 and 620 mg. A honeybee weighs about 100 mg.
-- **A new race formed.** After two million years, plants on the wet rim, where the mower can’t go, came to flower in August. About 30 % of their seeds still have a father from the meadow, so it isn’t a separate species.
-- **Commuting holds here too.** In a warm animal, gut, fat, legs and body heat can act in any order with exactly the same result. In a cool animal, the weather speeds and slows everything, and swapping two of them changes the result by up to 30 % (estimated).
-
-**Evidence against it.**
-
-- **Some of the fit is built in.** We let pollen stick only when the visitor has to push in close.
-- **Wrong costs gave absurd bodies.** Grazers reached a tonne, and later 277 tonnes. Each time a cost was missing or wrong.
-- **Hunters evolve but don’t last.** The longest stretch was 192 years.
-- **Most food amounts and the pace of change are estimates.** Trust the direction of each result more than its size.
-
-**What it changed.** An absurd body is now read as a missing cost, the way a missing mountain is read as a missing cause. Eating multiplies two populations, so it always stays its own step.
-
-### Emergence at large: light, sound, time and weather
-
-The emergent results above each belong to one case. The biggest four belong to all of them. Ray tracing, sound that carries through the air, a clock that runs and live weather are usually four separate engines. Here they are four ways of asking one world a question.
-
-|  | What we put in | What came out without being asked for |
-| --- | --- | --- |
-| **Ray tracing** | A line that meets the nearest thing, and what each surface does to light | Shadows, mirrored sky, bent light under water, colour thrown from leaf to leaf, and shade under trees. None is a separate effect |
-| **Sound** | Wind, leaves, rain, the river’s lost power and lightning, each heard from where you stand | Thunder that cracks nearby and rumbles far off, and a river that is silent where it takes in no air |
-| **Time** | A date and an hour | Low light, bare trees, snow, spring flowers and a quieter winter wood, all from the same two numbers |
-| **Weather** | Sun on land, damp air, and slow rising air at the edge of the box | Fair-weather cloud over warm land by day, and storms that grow, rain, flash and die |
-
-#### Why ray tracing comes free
-
-A world that is already solved has places, surfaces and light. A ray only asks what it meets next. So the tracer needs no list of effects. A place is in shadow because a line toward the sun met a leaf first, and the pond shows a willow because the mirrored line met one. The same grown land gives both the everyday picture and the traced one, with nothing drawn again.
-
-#### Why light and sound commute
-
-**They only read.** Seeing the world doesn’t change it, and neither does hearing it. Two readers of one world can go in any order.
-
-**We tested it.** At one spot in a forest we stepped through six moments, from January to November and from 6 in the morning to 9 at night, with changing wind and rain. One run drew the picture and then listened. The other listened first. All six pictures matched dot for dot, and all six sets of sound readings matched to the last digit (measured).
-
-**The test also found a fault.** On the first try, three of the six sounds differed. The step that brings the season up to date was hidden inside the drawing step, so whoever listened first heard the last moment’s leaves. With the season settled first, the difference was gone. Light and sound commute with each other, but neither commutes with time: the world moves first, and then anyone may read it.
+|  | What goes in |
+| --- | --- |
+| **Light** | A line that meets the nearest thing, and what each surface does to light |
+| **Sound** | Wind, leaves, rain, the river’s lost power and lightning, each heard from where you stand |
+| **Time** | A date and an hour |
+| **Weather** | Sun on land, damp air, and slow rising air at the edge of the box |
 
 **Air treats them alike.** Over a distance `s`, air takes a share of each colour and of each pitch by the same law:
 
@@ -1181,50 +754,16 @@ A world that is already solved has places, surfaces and light. A ray only asks w
 what is left = what set out × e^(−a s)      a: one per colour or pitch
 ```
 
-Each colour and each pitch loses only its own share and never turns into another. That makes the losses multiply, so the order of two stretches of air makes no difference. It is also why far hills go pale and far thunder goes dull. After 5 km, the air has left 89 % of a rumble at 63 Hz, and about 1 % of a tone at 1,000 Hz (from published losses).
+Each colour and each pitch loses only its own share and never turns into another.
 
-#### One cause, read twice
-
-The clearest sign of one system is a single cause that shows up in several readings:
+One cause can be read in several ways:
 
 - **Bubbles.** Air pulled under by the river turns the water white. The same bubbles, at the same sizes, set its pitch: a bubble of radius `r` metres rings at `3.26 / r` hertz.
 - **A lightning stroke.** One stroke lights the land at once, and is heard about 3 seconds later for each kilometre.
 - **A gust.** The wind that sways the trees is the wind you hear in their leaves.
 - **Leaf fall.** When the leaves drop, more light reaches the ground and the wood grows quieter.
-- **Rain with sun.** Following light through a round drop gives a rainbow at 42.1 degrees for red and 40.9 for blue. Textbooks give 42.4 for red and 40.7 for violet. No angle or colour was typed in.
 
-#### Bees decide what the birds get
-
-White-eyes, bulbuls, sparrows and honeybees now visit the 22 cherry trees of our Japan. No rule links a bee to a bird. All four kinds only drink from one shared store of nectar, and each spends its time where the food pays best.
-
-**What emerged.** The number of honeybees sets how many birds come. We changed the bees and touched nothing else:
-
-| Honeybees within reach | Nectar left in a flower at 9 in the morning | White-eyes | Bulbuls | Sparrows |
-| --- | --- | --- | --- | --- |
-| None | 0.46 mg of sugar | 10.1 | 3.0 | 1.4 |
-| 700, as built | 0.21 mg | 6.9 | 1.7 | 0.8 |
-| 2,100 | 0.09 mg | 4.2 | 0.9 | 0.4 |
-
-Birds are averages in the whole row of trees. The link runs one way. Birds take under 5 % of the nectar, so the bees hardly notice them. It is the pond and the clover again: an effect that travels through a third party.
-
-**What we compared it with.** Sparrows bite whole flowers off to reach the nectar. The model says they drop 0.15 % of all flowers. A count in a park in Hakodate found 0.19 to 0.49 %, so the model is a little low, and we left it that way.
-
-**What we set by hand.** The biting itself is an input, taken from field reports, so it isn’t emergent. The 700 bees, the number of white-eyes and bulbuls living nearby, and the seconds a bird spends on a flower are guesses. Trust the direction of the result more than its size.
-
-#### What weather and time showed
-
-- **The land starts the storms.** With no land in the box, seven hours gave only light, even rain and no storm. With the island there, the first rain came between 12:00 and 12:30 in every box size we tried (measured).
-- **An hour jumped is an hour watched.** Stepping the air through one hour in a single go, or in 120 pieces with a look at each, gave the same air to the last digit. Going back and running it again did too. We repeated both checks for this document.
-- **The order is short.** Across seven worlds one order works: season, weather, sunlight, then land, water and plants. The picture and the sound come last, side by side.
-
-Together these make the strongest case for the approach. Nobody joined light to sound, or weather to the clock. Each was joined to the world, and that was enough.
-
-### What the cases don’t show yet
-
-- **The general joint solve is untested,** because it isn’t written. Case 1 suggests that few parts on land need it. Turtle Island’s sea does, and is solved together by a program of its own.
-- **Speed on real graphics chips is almost unknown.** Apart from two tablet readings, every time comes from the slow machine.
-- **Most limits are still guesses,** including the 5 % and 10 % used to decide whether two parts must be joined.
-- **Some solves break their own budget.** One land stage takes 38 s, a valley-carving run 59 s and a common day’s tide round Turtle Island 45 s, against 30 s (slow machine).
+**Birds and bees.** White-eyes, bulbuls, sparrows and honeybees visit the cherry trees. They all drink from one shared store of nectar, and each spends its time where the food pays best. The number of bees and birds living nearby, and the seconds a bird spends on a flower, are guesses.
 
 ### The whole system as pseudocode
 
@@ -1455,13 +994,11 @@ show(light):
 
 In the tracer above only falling water moves. Trees, grass and waves stand still, and the hour is fixed.
 
-## Section 2. Insights from like materials
+## One formula, several materials
 
-Two materials are alike when one formula covers both and only the numbers differ. They need not look alike. Bark cracks and skin doesn’t. Hair hangs and a waterfall falls. This section gives two examples of finding such a link and says what each one is worth.
+Two materials are alike when one formula covers both and only the numbers differ. They need not look alike.
 
-The two links were found in different ways. For bark and skin, the formula came first and predicted something about skin that we then built. For hair and willows, we saw the likeness by eye, and the formula confirmed it and corrected it.
-
-### Example 1: bark and human skin, as one formula
+### Bark and human skin
 
 Bark and skin do the same job. Each is a sheet, made from below, that has to keep covering something that grows. So each can be written as **a stack of layers on a growing core**. These four lines are the whole law, for each layer `j` and each direction:
 
@@ -1491,43 +1028,17 @@ Thickness and wholeness are renewed in the same way as length, and new material 
 
 **One comparison decides which it is:** the stretch a layer is born with, plus the growth during its life, against the stretch at which it breaks. Bark keeps its old layers while the stem outgrows them. Skin replaces itself before growth can catch up.
 
-#### What we checked
-
-We wrote the four lines as one small program and gave it each set of numbers.
-
-| Check | Result |
-| --- | --- |
-| Bark settings against our bark solver, on one ring round a trunk | 96 cracks in both, in the same places |
-| The same on a limb and on a twig | 64 and 64 cracks, then 41 and 41, in the same places |
-| Skin settings against our skin law | Resting stretch 0.0990 and 0.0528 in both, with no cracks |
-| Skin with its renewal switched off | It cracks once the core has grown 1.3 times |
-| Bark whose layers last through only 6 % of growth | It stays whole. From 7 % it cracks |
-
-The last two rows matter most. Change one number and skin cracks like bark, or bark stays whole like skin.
-
-#### How the link was found
-
-We solved bark first. Its law said that a covering cracks when its rest size stays fixed while the core grows. Read the other way, it predicted that a covering which stays whole must keep renewing its rest size, and must therefore always be slightly stretched. Our skin model had no such stretch.
-
-We added it, and the skin of a closing eyelid improved. The share lying slack outside the fold fell from 35 % to 0.8 % with the eye open, and from 34 % to 1.4 % with it shut. The resting stress came out at 62 and 80 kPa, inside the measured range of 28 to 92. The exact joint form above was written later, for this document.
-
-#### The key insight from craft: the tailor
-
-**The insight.** A tailor reads a pucker as two edges of unequal length that were joined. The cure is to change the length, by cutting or by shrinking with the iron. Pressing the pucker flat cures nothing.
-
-**What it changed.** We stopped smoothing the eyelid’s pleats and measured lengths instead. Rows cut to the length they cover lost their pleats, but the spare length then gathered at the fold. That made rest length something to solve for, which is what the renewal line does. We have no craft on record for bark.
-
-#### What the one formula doesn’t cover
+#### What the bark and skin formula leaves out
 
 - **Folding.** Slack skin folds. The formula has no bending term, so it can say that skin has gone slack but not what shape it then takes. This is the main missing term.
 - **Pressing inward.** A tight sheet on a curved surface presses on what lies under it. Only the skin solver has this.
 - **Narrowing.** Skin gets narrower as it’s pulled longer. Bark is written as if it doesn’t.
-- **Drying, and pull between directions.** The bark solver has both. We left them out of the joint test.
+- **Drying, and pull between directions.** The bark solver has both. The shared formula leaves them out.
 - **Healing.** Neither solver has it.
 
 The running code is still two solvers. The eyelid still puckers at its outer corner and opens small holes halfway through a blink. In a place where skin carries weight, the new stretch made the pressure ten times too high, so it is left out there. We suspect a missing layer that holds the skin down.
 
-### Example 2: cloth, hair, willows and waterfalls
+### Cloth, hair, willows and waterfalls
 
 All four are long, thin things that gravity pulls into shape. For a line of weight `μ g` per metre that moves along itself at speed `v`, one balance covers them:
 
@@ -1558,72 +1069,13 @@ For the three that hang, one length does most of the work: the **bending length*
 
 An upright rod can’t stand at all past a ratio of 1.99.
 
-#### What we checked
-
-- **Hair and plants share one piece of code.** Over 800 locks of hair, the shared code gave exactly the same shapes as the old one.
-- **Solving a few strands is enough.** With 9 solved and the rest filled in, the error is 0.04 % for hair, 0.06 % for grass and about 1.6 % for a vine, and the work runs 20 to 30 times faster. A young willow shoot is off by 7.4 %, because near a ratio of 2 a small change makes it stand or fall.
-- **Falling water fits the balance.** With no tension and no stiffness, a free-fall path satisfies the equation, by hand and in numbers.
-- **Filling in works less well for water.** With 9 solved lines a river’s depth is off by 8.8 %, and with 17 by 5 %. Water has no root and no stiffness, neighbours share one level, and none of it may be lost. Its lines have to be solved together.
-
-#### How the link was found
-
-Here the eye came first. A willow looks like hair, so we asked whether hair’s solver would carry over. The formula said yes and then corrected us twice. A willow’s first-year shoot isn’t like hair at all, and only branches several years old are. Hair’s own bending length was also 4.1 cm, where we had used 5.
-
-The step to cloth and water came last, while writing this document. The cloth uses the same bending length, but its code isn’t joined to the strand code. The waterfall has the balance on paper only.
-
-#### The key insight from craft
-
-- **Cloth, from the tailor.** Cut the edge to the path it has to lie on. The lowest back row of a coat was 6 mm longer than that path, and it rippled. Recut to length, the ripple went, and the worst stretch there fell from 3.0 % to 1.9 %.
-- **Hair, from the stylist.** To move a lock, give it something to rest on, and never turn its root. The root’s direction became a fixed condition in the solver.
-- **Willows, from the arborist.** Pruning doesn’t make a tree weep. The habit belongs to the variety, which doesn’t turn its shoots back up. With the two upward-turning causes removed, 52 % of our tree’s shoots hang. With both put back, 1 % do.
-- **Waterfalls, from dam engineers.** A fall’s rhythm most likely starts at its lip. Our strands of water came from eleven fixed waves and looked like a comb. In a trial copy they now start where the river parts round the stones at the lip. The version in use hasn’t been changed.
-
-#### What the one formula doesn’t cover
+#### What the hanging formula leaves out
 
 It describes free hanging and falling. Wind, contact between strands, cloth pulled in two directions at once, and spray all need terms of their own. No single program runs all four materials.
 
-### Both examples against the six claims
+## A new subject
 
-| Claim | Bark and skin | Cloth, hair, willows and waterfalls |
-| --- | --- | --- |
-| **1. Physics is easy to compose** | **Partly.** One small program does both. The full solvers aren’t joined. | **Partly.** Hair and plants share code. Cloth and water share only the formula. |
-| **2. The order test says how to join** | **Not shown.** We haven’t swapped growth, renewal and breaking. | **Not shown.** We haven’t run the test here. |
-| **3. Structure comes from causes** | **Shown.** Nobody places a crack. Each opens where the stretch passes the limit. | **Partly.** Weeping comes from causes. The fall in use still has fixed waves. |
-| **4. A wrong result means a missing cause** | **Shown.** Slack skin pointed to a missing resting stretch. | **Partly.** Comb-like water pointed to the stones at the lip, in a trial copy. |
-| **5. It reads and runs like ordinary software** | **Partly.** One law, but still two solvers. | **Partly.** One module serves hair, grass, willow and vine. |
-| **6. Much physics is hidden in craft** | **Partly.** The tailor’s pucker led to rest length. Bark has no craft on record. | **Shown** for cloth and willows, with numbers before and after. |
-
-The practical gain is a question to ask of any new material: which of our formulas already covers it, and with what numbers? If one does, its solver, its checks and its known faults come with it.
-
-## Other applications and generalizability
-
-### What has been shown to carry over
-
-These come from our own runs:
-
-| What carried over | From | To |
-| --- | --- | --- |
-| The land solver, with only its causes changed | An isle in a map 120 km wide | Japan in a map 2,200 km wide |
-| The swap test | Rock and water | Plants, animals and the working of one body |
-| Reading a bad result as a missing cause | A missing mountain | An animal of 277 tonnes |
-| The split between what is there and what a viewer sees | A lily pond | A view over a whole landscape |
-| The exact tracer | A river mouth | A lily pond, once murk and ripples were added |
-
-Two limits apply. The same people built all of these, and nobody else has tried the method. The cases are also alike in kind: slow change, mostly smooth, seen from outside.
-
-### Where it could be used, untested
-
-| Use | Why it might fit | What stands in the way |
-| --- | --- | --- |
-| Worlds for games and film | A small seed, and a reason for every hill | Speed on real graphics chips |
-| Teaching how landscapes and habitats work | Each cause can be switched off to see what it did | Little. This is the nearest use |
-| Asking “what if” about a river, a garden or a habitat | A new cause can be added without new code | Errors are too large to decide anything by |
-| Test pictures for robots and cameras | The true shape and light behind every picture are known | No comparison with real photos yet |
-| Joining engines that already exist | The port is a common language | The adapters aren’t written |
-
-It shouldn’t be used to judge floods, slopes, buildings or anything else where a wrong answer can hurt someone. The isle’s slopes come out less than half as steep as the real ones.
-
-### What a new subject has to supply
+A new subject has to supply:
 
 1. **Its state,** as amounts of patterns. A plain grid counts.
 2. **Its laws, with constants from measurements.** Each constant is marked as measured, inferred or guessed.
@@ -1636,37 +1088,37 @@ Then run the swap test on every pair that meets.
 
 **When it is a poor fit:** the laws aren’t known, everything pushes back on everything at once, sudden breaks and contact decide the outcome, or an answer is needed in a fraction of a second.
 
+Purelight shouldn’t be used to judge floods, slopes, buildings or anything else where a wrong answer can hurt someone.
+
 ## Best practices
 
-These are all our working rules, condensed. An example follows where this document has one. Limitations says where we fall short of them.
-
-**If you remember only four:** study the craft before the physics, find the hidden symmetry before you optimise, look for the missing cause before you tune, and measure before you claim.
+**If you remember only four:** study the craft before the physics, find the hidden symmetry before you optimise, look for the missing cause before you tune, and measure before you conclude.
 
 ### Model: decide what to solve
 
 | Practice | What to do |
 | --- | --- |
-| **Start with the craft** | Read how skilled people really do it, and what beginners get wrong. Moss gardeners named the causes that keep moss alive. |
-| **Follow the lines** | A form already shows its structure in its lines: grain, contour, fold, flow and growth. Trace them first, and lay the model along them. A coat’s back edge stopped rippling once it was cut to the path it lies on. |
+| **Start with the craft** | Read how skilled people really do it, and what beginners get wrong. |
+| **Follow the lines** | A form already shows its structure in its lines: grain, contour, fold, flow and growth. Trace them first, and lay the model along them. |
 | **Read growth and making together** | How a thing grows and how a maker shapes it often follow one rule: large forms first, then planes, then detail. Where the two disagree, suspect an input. |
 | **Build from the material** | Set the material, the structure and the forces, and let the shape follow. Never start from the shape you want. |
-| **Write every material in the shared basis** | Say what it does to each pattern by itself, without mixing patterns or adding a private time or length. Bark’s crack width still breaks this rule. |
+| **Write every material in the shared basis** | Say what it does to each pattern by itself, without mixing patterns or adding a private time or length. |
 | **Give each piece its own material settings** | Direction, layers and the way it gets its shape come before any solver setting. |
-| **Reduce the free parameters** | Derive every value the model can supply. If one still seems free, look for the relation that sets it. A value typed in by hand is a failure. Bark and skin came down to one comparison: stretch at birth plus growth, against the stretch at which it breaks. |
+| **Reduce the free parameters** | Derive every value the model can supply. If one still seems free, look for the relation that sets it. A value typed in by hand is a failure. |
 | **Label every assumption** | Mark each one measured, inferred or guessed. Do the same for an algorithm you borrow, before you use it. |
 | **Work backwards too** | Ask which inputs and forces would produce the result you hope for. A difference from yours is a clue to a wrong input, and never a target to fit. |
 | **Start bland when you look for new physics** | Begin smooth, ask which pattern grows fastest, and treat the starting state and the speed of switching on as inputs. |
-| **Begin pictures with the eye** | Study how human sight handles the problem before changing the renderer. The lily pond began this way. |
-| **Paint nothing** | Use no noise for looks. Every colour and pattern has a measured source or a solved cause. Eleven fixed waves made our waterfall look like a comb. |
+| **Begin pictures with the eye** | Study how human sight handles the problem before changing the renderer. |
+| **Paint nothing** | Use no noise for looks. Every colour and pattern has a measured source or a solved cause. |
 
 ### Solve: make it small, then make it fast
 
 | Practice | What to do |
 | --- | --- |
-| **Find the hidden symmetries** | Look for what can change without changing the answer: mirror, shift, turn, scale, order, or one fact written twice. Solve only the part that is left, and use each symmetry as a check. One solver stated a constraint three times and failed. Stated once, it solved in 2.3 seconds. |
+| **Find the hidden symmetries** | Look for what can change without changing the answer: mirror, shift, turn, scale, order, or one fact written twice. Solve only the part that is left, and use each symmetry as a check. |
 | **Correct a symmetry that almost holds** | If a law fits everywhere but one place, don’t drop it or add a special case. A term is missing, so find it. |
 | **Treat a slow solve as a wrong model** | Look first for an unused symmetry, then for a missing link between parts. Only then tune. |
-| **Solve linked parts together** | Run one side first only if the push-back is measured under 5 %. White water came right once its three parts were solved as one. |
+| **Solve linked parts together** | Run one side first only if the push-back is measured under 5 %. |
 | **Cut only at a port** | Each direction takes a motion or a force from the far side, never both and never neither. Energy must balance across the cut, and the cut answer must match the whole one. |
 | **Keep one chain for everything that moves** | Anything the chain can work out is an output. Each link added must leave fewer unknowns. An animation is a solved path through time, and its keyframes are samples of it. |
 | **Try it in 2D first** | Say what the flat version can’t show, measure that difference, and use 3D only for it. |
@@ -1679,18 +1131,18 @@ These are all our working rules, condensed. An example follows where this docume
 
 | Practice | What to do |
 | --- | --- |
-| **Compare with reality last** | Photos and measurements check a result and never enter the solve. Growers’ leaf sizes were kept out of the lily build, so their agreement means something. |
+| **Compare with reality last** | Photos and measurements check a result and never enter the solve. |
 | **Compare through the same view** | Read a photo through the renderer’s own camera and light, and say what that view can’t show. Fitting is the last resort, and needs approval. |
 | **Give every join its own limits** | Say what is checked, where it warns, where it fails, and where each number came from. A failure names the join. |
-| **Test the order** | Run A then B, then B then A. On the isle, 96 of 148 pairs can run in any order. |
-| **Find the cause, and don’t patch** | Reread the craft and check every input against its source first. Then check the material, then the shape, and the solver last. Tuning moved Japan by a point, and the missing Izu arc made its mountains. |
-| **Read a pucker as a message** | A fold, dart or sawtooth means two edges of different length were joined. Measure both before you smooth anything. The eyelid’s pleats came from this. |
+| **Test the order** | Run A then B, then B then A. |
+| **Find the cause, and don’t patch** | Reread the craft and check every input against its source first. Then check the material, then the shape, and the solver last. |
+| **Read a pucker as a message** | A fold, dart or sawtooth means two edges of different length were joined. Measure both before you smooth anything. |
 | **Stop when the last join needs a clever fix** | If a nearly finished model needs a patch to close, two parts are probably one, or an input should be an output. |
-| **Never bend a rule silently** | Name the bend, make it possible to switch off, and measure its error. That is how we know one pool is 9 % too bright. |
+| **Never bend a rule silently** | Name the bend, make it possible to switch off, and measure its error. |
 | **Probe with one small change** | If everything moves, you have found a global link. If nothing moves, that value doesn’t matter there. |
 | **End every sweep with a finding** | Say what each setting changed, which did nothing, and what that pattern hints at. |
 | **Look at plain outlines before finished pictures** | Shading hides what an outline shows. Give each part a flat colour first, so that parts can be told apart. |
-| **Check the worst spot, and keep an exact reference** | The tracer’s average was within 4 % and hid the bright pool. |
+| **Check the worst spot, and keep an exact reference** | A good average can hide one bad place. |
 
 ### Organise: keep many parts one system
 
@@ -1705,24 +1157,13 @@ These are all our working rules, condensed. An example follows where this docume
 | **Log long runs as they go** | Record progress, the largest error and memory at each step. A run that stalls should say why. |
 | **Know when to stop** | Stop after two rounds with little gain, when the same flaw returns, or after five rounds. Report what each round tried. |
 | **Use blocked time** | Work on the relations, the solvers or the reading until the block clears. |
-| **Write down what you learned** | Record what failed and why, which checks caught it, and the evidence against your own claim. |
+| **Write down what you learned** | Record what failed and why, which checks caught it, and what speaks against your conclusion. |
 
 ## Limitations
 
-The motivation and the design describe an ideal. This section says how far we are from it, and what the approach can’t do.
+The library is experimental. This describes it as it stood on 23 December 2026.
 
-### Where it stands today
-
-Purelight is implemented as a solver library. This describes the library as it stood on 23 December 2026. Everything in it is still marked experimental.
-
-#### Built and working
-
-- **The library core:** stages, caching, checks, budgets, ports, and solving both sides of a join together. All 75 of its tests pass.
-- **Thirteen part classes** written on it.
-- **Exact ports.** We re-ran two of the parts moved onto the library, and both match their original code with zero difference.
-- **A register of joins** that lists 19 ports and who sets which value.
-
-#### Designed but not built
+### Designed but not built
 
 - **The general joint solve.** The library can work out which parts must be solved together, but no function then solves them. The code mentions one called `run_joint`, and it doesn’t exist.
 - **Shared solvers in use.** A common Newton solver and contact solver are written and tested, but no part calls them. All 13 force solves in the project’s register still use private code.
@@ -1731,23 +1172,7 @@ Purelight is implemented as a solver library. This describes the library as it s
 
 **The chains are only partly recorded.** The library knows who owns each input a part reads, and which stages came before it. Earlier links, such as how a material’s constant was derived, are mostly written in notes. The material table is still largely a list of named constants, each with a source, and not the layered materials that the design asks for. Skin, for example, still lacks a fibrous layer, and our model makes its wrinkles 3 to 10 times too far apart.
 
-### It can’t be done fast
-
-A solve is quick: the volcanic isle takes 25 seconds. Finding out what to solve isn’t. Each cause has to be found, written, measured and tested against its neighbours, and a missing one shows only when the result comes out wrong. Japan took five rounds of causes, and it still puts a fifth too much land above the sea.
-
-There is no useful shortcut. Tuning the settings moved Japan’s overlap by one point at most. The cases were quick to write up only because their solvers and laws had been built before.
-
-### You can’t break a rule without breaking the system
-
-The rules hold each other up. A port is only worth trusting if both sides obey it, and a total only if every part keeps its books. So a broken rule doesn’t stay where it was broken. When one constraint was stated three times, the whole solve failed. When one part of white water was corrected without the two it depends on, the picture got worse.
-
-**A rule broken silently breaks the system,** and the result can still look right. This is the worst case, because everything built on it is wrong too, with nothing to say so.
-
-**A declared scaffold is the only safe bend.** The rule is still broken, and the result is still wrong by some amount. The difference is that the break has a name, can be switched off, and has an error that we measured. Our tracer works this way: it takes shortcuts, a slower exact tracer checks it, and we know that one pool comes out 9 % too bright. That is a known fault with a size. It isn’t permission, and the scaffold has to come down or be given an agreed limit before the work counts as finished.
-
-### The survey isn’t closed
-
-Section 1 describes the generator and renderer as a land, a survey and a map. Four parts of that are still an ideal:
+### The generator and the renderer
 
 - **The map can’t ask for more survey.** The picture doesn’t tell the generator how fine to grow.
 - **Not every control point is a cause.** We drew Japan’s trench lines and rows of volcanoes in by hand.
@@ -1765,7 +1190,7 @@ The design has one world and many readers. Today there are two programs that rea
 | Weather | Live cloud, rain and lightning | None |
 | Sound | Live | None |
 
-So ray tracing hasn’t yet been run together with the other three, and the order test above used the everyday picture. Five more things fall short:
+Also:
 
 - **Sound isn’t traced.** Each source is heard along a straight line, with losses for distance, air, hills and leaves. There are no echoes. Only thunder and the river carry a full account of what lies between.
 - **Some loudness is guessed:** the sea, bare twigs, and the share of the river’s power that turns into sound.
@@ -1782,6 +1207,13 @@ So ray tracing hasn’t yet been run together with the other three, and the orde
 - **The waves don’t feel the current.** They push it, but it doesn’t yet bend or stop them.
 - **It isn’t in the walkable world yet.** The picture is a map of the solve.
 
+### The cases
+
+- **The volcanic isle** has too many small valleys and too few large ones, and its slopes are less than half as steep as the real ones.
+- **Japan** has a fifth too much land, and the plain around Tokyo stands too high. The trench lines and the rows of volcanoes are drawn in by hand.
+- **A separate solver that lets a lily evolve** gives it leaves almost three times too wide and flowers that are too small.
+- **Hunters** in the meadow appear and then die out. The pace of evolution is guessed.
+
 ### Other limits
 
 | Limit | What it means |
@@ -1791,187 +1223,16 @@ So ray tracing hasn’t yet been run together with the other three, and the orde
 | Joins that push back both ways | The general joint solve isn’t written. Short turns stand in for it, except in Turtle Island’s sea, which has a joint solver of its own |
 | One-way links | Many are one-way because we wrote them so. A push-back that nobody measured is counted as none |
 | Stored results | A stored result is as good as its key. If something it depends on isn’t in the key, it goes stale and nothing says so |
+| The fast tracer | Brightness is within about 4 % of the exact tracer at the two places compared, but the pool under the big waterfall is about 9 % too bright |
+| Speed | Drawing time on real graphics chips is almost unknown. Some solves pass the 30 s limit |
 | Inputs | Many constants are estimates, above all in the meadows |
 | Outside tests | It hasn’t been compared with a digital twin, or tried by anyone else |
 | Choice of cases | We chose the cases and wrote the laws, so they may favour what composes easily |
 
 ## Future work
 
-### The same form as Schrödinger’s equation
-
-Some of our parts can be written in the form of the equation at the centre of quantum mechanics. Take a part that moves a little around its resting shape, loses no energy and doesn’t change its properties over time. With mass `M`, stiffness `K` and movement `u`, it obeys:
-
-```text
-M u'' + K u = 0
-```
-
-Call the square root of `K` divided by `M` the matrix `W`, so that `W² = M⁻¹K`. Then pack position and speed into one complex number for each unknown:
-
-```text
-z = W u + i u'      which gives      i z' = W z
-```
-
-That last line has the form of Schrödinger’s equation, with `W` in the place of the energy operator. Its solution is a sum of fixed shapes, each turning at its own steady rate:
-
-```text
-z(x, t) = sum over k of  c_k · shape_k(x) · e^(-i w_k t)
-```
-
-We checked this on a chain of 40 unequal masses and springs. The two forms agree to 13 digits, and the squared length of `z`, weighted by mass, stays equal to twice the energy (measured). With light damping added to the real chain, the loss-free form was 61 % off by the end of the run, when 37 % of the energy was left.
-
-The likeness is in the mathematics, and it stops at four places:
-
-- **Meaning.** Here `z` is a real position and speed. It isn’t a probability, and looking at it changes nothing.
-- **Joining parts.** Two of our parts joined at a port add their unknowns. Two quantum systems multiply theirs.
-- **Loss and damage.** Damping, sliding, contact and tearing break the simple form.
-- **Large movement.** The form holds near rest, where stiffness is steady.
-
-**The work:** go through the parts one by one and test which of them are linear, free of loss and steady enough. Solve those by their shapes and rates instead of step by step, and compare speed and error with the present solver.
-
-### Resolving singularities and tears
-
-Everything above assumes that a part stays in one piece and changes smoothly. A **singularity** is a place where that stops: a value grows without limit, or one smooth map can no longer describe the shape. This design has no general rule for them yet, and more work is needed on each kind:
-
-| What happens | Why the smooth form fails | What a solver would need |
-| --- | --- | --- |
-| **Tear:** one surface becomes two | Points that were neighbours no longer are | The energy it takes to make a new edge, and two new boundaries with their own ports |
-| **Break-up:** a sheet of water becomes strands and drops | The neck thins toward zero width | A smallest width, set by surface tension and not by the grid |
-| **Fold:** a surface lies over itself | One place on the map has several heights | More than one sheet, with contact between them |
-| **Sharp point:** stress at the tip of a crack | The computed stress grows as the grid gets finer | Failure judged by energy, not by the highest stress |
-| **Tie:** a river can take either of two valleys | A tiny change flips the answer | A report that the choice was close, instead of one confident result |
-
-Two of these already show in our own results. In the isle, we set when and where the flanks slide, because no solver decides when they break. In the earlier island generator, rounding the seed numbers to five decimals moved the land by about 1.5 m on average, because some rivers were almost tied.
-
-**The work:**
-
-1. **Detect it.** Solve on two grids. If the answer keeps changing as the grid gets finer, stop and name the place.
-2. **Add the missing law.** The smallest width or the toughness must be a measured property of the material, never the size of a grid cell.
-3. **Change the parts.** After a tear, one part has become two. The new edges need ports, and energy has to balance across the moment of breaking.
-4. **Test the order again.** Two effects that commute before a tear may not commute after it.
-
-It counts as solved when a flank slides, a sheet of water breaks up or a cloth rips at the same place and time on both grids, with nothing typed in to choose where.
-
-### Collecting more measurements
-
-Many inputs above are estimates, and a result can’t be firmer than what goes into it. These gaps matter most:
-
-| What to measure | What it would settle |
-| --- | --- |
-| Food in a flower, and what a body costs to run | Whether the sizes and shapes that evolved can be trusted |
-| The pace of change over generations | The dates in the flower and visitor run, not only their order |
-| How fast rivers cut and soil creeps, on more islands | Why our valleys are too many and our slopes too gentle |
-| What people see at a real pond, with one eye and with two | Whether the eye model matches sight, since no viewer has tested it |
-| The push-back at each port | Which joins need solving together, in place of the guessed 5 % and 10 % limits |
-| Drawing time on real graphics chips | Whether the tracer is fast enough to use |
-
-**The work:** measure first where a small change in the input moves the result most. Record each value with its error range, and keep some measurements aside that no solver has seen, so there is always a fair test.
-
-### Comparing results with modern digital twins
-
-A **digital twin** is a computer model of one real thing, such as a river basin or a city, kept in step with it by a stream of measurements. We haven’t compared Purelight with one yet. The two use measurements differently:
-
-|  | Digital twin | Purelight |
-| --- | --- | --- |
-| Starts from | The real thing as measured | A bland start and its causes |
-| Uses new measurements to | Correct the model as it runs | Check the result afterwards |
-| Should be best at | Matching one place today | Explaining how a place came to be, and making new ones |
-
-**The work:** choose one place that has both a twin and open measurements. Give both models the same inputs, hold back the same measurements, and compare four things:
-
-1. **Error** on the measurements held back.
-2. **Inputs needed:** how many numbers each model had to be given.
-3. **A change neither has seen,** such as a new lake or a much wetter century.
-4. **Time and memory** on the same machine.
-
-We expect the twin to win on the first test, because it is corrected as it goes. The third is the real test of building from causes. If Purelight loses there too, a cause is missing or wrong.
-
-### Writing adapters so physics engines and twins share a language
-
-Physics engines and digital twins each have their own units, grids, time steps and names, so joining two of them usually means custom code for that pair. An **adapter** is a thin layer that translates one engine into the shared language of ports and back. With ten engines, joining every pair takes 45 translators. With a shared language it takes ten adapters.
-
-Each adapter would have to translate five things:
-
-| What differs | What the adapter does |
-| --- | --- |
-| Units and directions | Converts both, and refuses a value that has no unit |
-| Grids | Carries values from one grid to the other without losing mass or energy |
-| Time steps | Agrees on the moments when the two sides exchange values |
-| What is exchanged | Pairs each motion with its force, so the energy crossing the join can be counted |
-| Hidden corrections | Reports when an engine or a twin has adjusted its own state, because that adds or removes energy |
-
-An adapter only translates. If it needs a tuning number to make two engines agree, one of them has a wrong or missing cause.
-
-**The work:** start with two engines that solve the same simple problem, then join a different one to each side of a port. An adapter passes three tests:
-
-1. **Round trip.** A value sent across and back returns unchanged, within a stated error.
-2. **Energy balance.** What leaves one side arrives at the other.
-3. **Swap.** Replacing one engine with another that solves the same physics changes the result by no more than the two engines differ on their own.
-
-The hard case is an engine that shows only its final positions and hides its forces. It can be compared with others, but it can’t be joined both ways until it reports what it pushes with. None of these adapters is written yet.
-
-### Finding out why it works so well
-
-Most pairs of parts turned out to need no joint solve. We don’t know why yet. These are guesses, each with a test that could prove it wrong:
-
-| Possible reason | How to test it | Where it should fail |
-| --- | --- | --- |
-| Most fields are smooth and near rest, so a few shapes carry almost all of the energy | Count the shapes needed for 99 % of the energy in each part | Folds, tears and sharp contact |
-| Parts meet through one force and one motion, so a single port is enough | Add a second port to each join and see whether the result moves | Wide contact, and joins that twist and slide at once |
-| Properties are steady and losses are small, so shapes keep their identity | Raise the damping, or let a property drift, and watch the order start to matter | Cool animals in changing weather, and wet or tearing material |
-| Slow and fast parts are far apart in time, so they hardly notice each other | Bring the two speeds together and repeat the swap test | Moss and a river over 100,000 years |
-| We only wrote the laws that compose easily | Add laws we left out and count the pairs again | Anywhere, which is why this test comes first |
-
-### Exploring deeper meaning
-
-This is an open direction, and we have questions here, not claims:
-
-- **Is commuting a fact about nature, or about where we cut?** Cut the same landscape into different parts and repeat the swap test. If the same effects still commute, it is more than our bookkeeping.
-- **What does the leftover measure?** When two parts don’t commute, the difference between the two orders has a size and a shape. It may show exactly what passes between them.
-- **Why does one basis serve such different things?** Rock, water, light and living things all fitted the same few rules. We want to know whether energy is the common thread, since every port carries it.
-- **What is the eye in this picture?** On the pond, the light is one state and each viewer is one way of reading it. We want to see how far that idea reaches.
-
-## Conclusion
-
-**When you let things connect, and force them all to agree, you get something greater than the sum of its parts.**
-
-Both halves of that matter. Parts that never meet can only be added up. Parts that meet without having to agree drift apart, and each tells its own story. Once they have to agree, each one limits what the others can do, and a result appears that is in none of them.
-
-| What connected | What came out that no part contains |
-| --- | --- |
-| Rain and a smooth volcano | A branching network of valleys |
-| Waves, wind, rivers and salt round Turtle Island | A sea that parts, passes on both sides and meets again in a seam |
-| Two pieces of crust, with rain and volcanoes | The high mountains of central Japan |
-| Water, sky, ripples and two eyes | A pond that is blue far out and dark at your feet, with reeds that almost vanish |
-| A pond, a meadow and the bees that visit both | Less than half the clover, far from the water, though no law links pond and clover |
-| Grass, shade, fallen blades and caught rain | Ground without moss, which no one of them could clear alone |
-
-Nobody drew any of these. Each appeared when the last connection was made, as the time appears on a watch when the last wheel meshes.
-
-### The consequence: physics is easy to compose
-
-If the whole comes from the agreement, nobody has to build the whole. The valleys, the mountains and the blue water don’t have to be put in. All that is left to do is connect the parts and make them agree, and that takes two things:
-
-- **A common language,** so that two parts can be compared at all. That is the one basis.
-- **A test of agreement,** which says how two parts have to be joined. That is asking how they commute.
-
-**So physics is essentially easy to compose, if you let each part speak in one basis and ask how it must commute.**
-
-One basis means that every part describes itself in the same form, as amounts of its own patterns, and meets the others through the same pair at a port. Two parts commute when their order makes no difference. Once they share a basis, that is a question you can answer by running A then B, then B then A, and comparing.
-
-The answer says how to put the parts together:
-
-| What the comparison shows | How to compose them |
-| --- | --- |
-| The order makes no difference | Run them in any order |
-| Only one of them affects the other | Run that one first |
-| Each affects the other | Solve them together, or take turns short enough that the order stops mattering |
-
-In the landscape, 148 of 148 pairs fell into the first two rows. Moss and the river fell into the third, and short turns brought them back to one answer. The sea round Turtle Island fell into it too, and there one equation carries all the pushes. White water came right once bubbles, surface and bed were written as one layer.
-
-### What agreement gives you
-
-Agreement also shows what is missing. When every part has to fit, a gap is much harder to hide. The mountain that wasn’t there led to the Izu arc, and slack skin led to a resting stretch. The hard work is seldom in the joining. It is in finding what each part really says, and crafts are the best place we have found to look.
-
-It reaches across materials too. Bark’s law, once written in the shared form, turned out to speak for skin.
-
-And it is why the system can be handed on. A person, an AI and a craft can each bring a part that the others don’t have. If all of them connect through the same ports and have to agree, what they build together is more than any of them could have made alone.
+- **Solve by shapes and rates.** A part that stays near rest and loses no energy can be written in the form of Schrödinger’s equation, and then solved by its own shapes instead of step by step. Find which parts qualify.
+- **Tears, folds and break-up.** Detect where a smooth solve stops working by comparing two grids, add the missing law with a measured size or toughness, and give the new edges ports.
+- **More measurements.** Food in a flower and the cost of a body, how fast rivers cut and soil creeps, what people see at a real pond, the push-back at each port, and drawing time on real graphics chips.
+- **A comparison with a digital twin,** on one place, with the same inputs and the same measurements held back.
+- **Adapters for other physics engines.** Each would translate units, grids, time steps and exchanged forces into ports, and would be tested by a round trip, an energy balance and a swap of engines.
