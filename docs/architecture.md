@@ -6,7 +6,6 @@ Purelight is a way to compute how physical things behave when they are joined to
 
 - [The five rules](#the-five-rules) and [how the pieces fit](#how-the-pieces-fit)
 - [Procedural generation](#procedural-generation), with three worked cases and the program as pseudocode
-- [One formula, several materials](#one-formula-several-materials)
 - [A new subject](#a-new-subject), [best practices](#best-practices), [limitations](#limitations) and [future work](#future-work)
 
 ## Why it is built this way
@@ -662,80 +661,63 @@ The last two lines are one equation with two sizes in it. For a stem at 1.5 m an
 
 Growers set each lily under about 0.6 m of water, leave about half the surface open and take out leaves as they yellow. The pond follows them, with one plant every 2.1 m. The open half is what lets the water mirror the sky.
 
-### Case 3: meadows
+### Case 3: Paris and its cathedral
 
-#### How a meadow is composed
+The first two cases grow a place from its causes. Paris already stands, so most of this case is survey, and the solvers fill in what nobody has measured. The model is a small France with Paris on it at 100 times life size: the island in the Seine, its two banks, 2,270 houses, 12 bridges, 2,378 trees, and a cathedral built stone by stone after Notre-Dame.
 
-Living things compose in the same way. Plants share light, water and ground. Insects share nectar and carry pollen. Nobody places a species: it stays where it can pay its costs.
+![The cathedral from above its square, with streets of pale houses on the left and the Seine, its bridges and bare trees on the right](../examples/paris/view.jpg)
 
-**Ecology** runs over years.
+The cathedral and the island from above the square.
 
-![The same meadow in its sixth year, covered in clover without a pond, and more mixed with one](images/meadow-and-pond.jpg)
+The page is in [`examples/paris`](../examples/paris/README.md), which says how to open it and lists the sources. Its code is in [`core/paris`](../core/README.md).
 
-The same meadow on the same August day, without and with a pond.
+#### What is surveyed and what is solved
 
-**Evolution** runs over generations. New kinds appear as small random changes to old ones. There is no score to aim for: a kind lasts if the food it gathers covers the cost of its body.
+| Part | Given | Worked out | Guessed |
+| --- | --- | --- | --- |
+| **Rivers of France** | Relief, rain, warmth | The rivers’ courses and flow: rain less evaporation, run down the relief | |
+| **Houses** | Outlines, heights to the eaves, storeys and year where the tax register has them | Balconies, from the building rules of the year | A window every 3 m, doors, cornices, dormers, and the roof shape of 1,125 houses |
+| **Bridges** | Deck heights, lengths, widths, most arches | | Railings and the grey of the ironwork |
+| **Trees** | Place, kind, height and width of the crown | The branches, by the rule that grows the garden’s trees | |
+| **Roots** | Soil, rain, paving | Where each tree’s roots run. They keep out of houses and quay walls | |
+| **Light** | Date, hour and recorded weather | Sun, sky and clouded light | Shapes of the clouds, thickness of fog |
+| **Water on the square** | Its depth and the fall of the square | Its speed and its waves | How strongly wind and feet stir it |
+| **Stone** | Colours of measured limestones | Soot and wear, from rain, run-off and shelter | How fast soot settles |
+| **Sound** | Old scores, and the shape of the nave | Each voice, pipe and string, and the echo | |
 
-![Five stages of a flower and its visitor over 53 million simulated years, and a chart of flower depth and bill length closing on each other](images/flower-and-visitor.png)
+#### One day for the whole city
 
-An early run of flower and visitor evolving together. The pace of change is a guess.
+Houses, trees, water and church are drawn by separate programs. They all read one block of numbers, called `Day`, which holds the sun’s beam, the sky’s light, the clouds and how far one can see. It has one owner, so the church can’t stand in different weather from the street beside it.
+
+Time sets where the sun stands. The sun and the recorded weather set `Day`, and everything else only reads it.
 
 #### The equations
 
-**Each law alone.** The first four run in the meadow solver, year by year. The rest run in the solver where bodies and flowers evolve.
+**Light and weather:**
 
 | Law | Equation |
 | --- | --- |
-| Leaves above take light | `light = sun × e^(−0.5 × leaf area above)`, where its own kind counts four times |
-| A plant earns by light | `v = (1 − need/light) / (1 − need)`, and 0 when `light` is below `need` |
-| Ground can be too wet or too dry | `w = e^(−½ ((wetness − best)/1.7)²)`, and 0 in open water |
-| Plants survive the year | `chance = keep × (0.35 + 0.65 × min(1, v/0.5))` |
-| Visits set seed | `set = 0.02 + 0.98 (1 − e^(−good visits))` |
-| A visitor touches the pollen | `touch = 1 / (1 + e^((bill − depth) / (0.1 depth + 0.3 mm)))` |
-| Animals are born and die | `n → n × e^(0.4 tanh(r/6))`, with `r = (births − starved)/deaths − 1` |
+| Clouds cut the light on the ground (Kasten and Czeplak, 1980) | `G = G_clear × (1 − 0.75 N^3.4)`, where `N` is the share of sky covered |
+| Far things fade (Koschmieder) | `left after s metres = e^(−3.912 s / sight)` |
+| Wet stone is darker (Ångström, 1925) | `wet = a (1 − p) / (1 − p a)`, where `a` is the dry stone’s share of light sent back and `p` the share its film of water keeps in |
 
-**Joining light and water.** The two shares multiply, and the product takes the place of `v`:
+Under full cloud a quarter of the light is left. With `p` at 0.5, a stone that sends back 0.60 when dry sends back 0.43 when wet.
+
+**Water on the square.** On hot days a film 5 mm deep runs across the square, which falls 4 mm in each metre. The drag of the stone holds it to about 0.16 m/s, so it takes some 9 minutes to cross. The page shows this faster than life. Its waves follow from depth and length:
 
 ```text
-shade alone     chance = keep × (0.35 + 0.65 × min(1, v / 0.5))
+ω = √( (9.81 k + 7.3e-5 k³) × tanh(k h) )
 
-joined          chance = keep × (0.35 + 0.65 × min(1, w v / 0.5))
+k = 2π / wavelength,  h = depth,  ω = how fast the wave beats
 ```
 
-The wetness law was the whole change. The survival law stayed as it was.
+The first term is weight and the second is surface tension. The drag of the bottom wears each wave down at its own rate. A wave keeps its own length throughout, so the waves are solved one by one and added.
 
-**With numbers** (worked by hand). A grown clover plant with a leaf area of 1.7 above it gets 43 % of the sun and earns 43 % of its best. Clover grows best at wetness 5:
+**Soot on stone.** Rain washes open faces. Sheltered faces keep their soot and darken. So the pattern follows from where rain reaches, and that follows from the building’s own ledges, buttresses and arches.
 
-| Where it stands | `w` | Chance to live through the year |
-| --- | --- | --- |
-| On ground that suits it | 1 | 54 % |
-| On a wet rim, at wetness 8 | 0.21 | 28 % |
+#### What is left out
 
-Multiplying makes the order free. Shade then water gives the same number as water then shade. The same holds within shade: two leaves in a row take `e^(−a) × e^(−b) = e^(−(a+b))`, whichever is on top.
-
-**Joining flower and visitor.** Both laws of the visit go into one line, and evolution adds a second:
-
-```text
-good visits   =  visits × touch × (share of the visitor's round spent on this kind)
-
-share next    =  share × √( (set / cost) / average of (set / cost) )
-```
-
-A flower kind spreads when it sets more seed for what it costs than the average kind does. A new kind is an old one with a small random change. Nothing in either line names a goal.
-
-**Where joining wasn’t simple:**
-
-- **Eating multiplies two populations.** Food eaten depends on both, so the day is split into eight turns and the food is counted again after each.
-- **Plants shade each other.** Each one’s light depends on all its neighbours, so the bed is gone over four times a year until it settles.
-- **Chance events commute only as shares.** A storm that kills a share of the animals can come before or after another. One that kills a fixed number can’t.
-- **The two solvers aren’t joined.** The meadow uses fixed kinds of plant. Evolved flowers don’t grow in it yet.
-- **Hunting is written and joined, but fails.** Hunters appear and then die out.
-
-Several constants here are guesses, including the 0.35, the 1.7 and the 0.02.
-
-#### The mowing
-
-The hay cut is a force with a date and a place. The date decides which plants get to set seed, and the wet rim of the pond, where the mower can’t go, is left uncut. Without the cut, a meadow turns into wood.
+The robed figures of the cathedral are left out. The kings over the doors and the Virgin before the rose are our own carving. The fronts of the houses are basic ones and not portraits. The square and its garden follow the city’s plan of December 2024, which isn’t finished on the ground yet.
 
 ### Light, sound, time and weather
 
@@ -990,88 +972,8 @@ show(light):
 | The garden page people use today | It draws triangles instead of following rays. Shadows come from a picture taken from the sun, and light under trees was worked out beforehand. It also has weather, seasons, night and sound, which the tracer above lacks |
 | The slow, exact tracer | It follows many rays for each dot and stores nothing between pictures unless asked. It adds the size of the pupil, glare in the eye, murky water, water lilies and reeds. It is the check for the fast one |
 | The large land solver of Case 1 | It steps through time with eruptions and plates, as in its equations. The island above is solved straight for its settled shape |
-| The evolution solver of Case 3 | It runs alone, and nothing it evolves is planted on the walkable island |
 
 In the tracer above only falling water moves. Trees, grass and waves stand still, and the hour is fixed.
-
-## One formula, several materials
-
-Two materials are alike when one formula covers both and only the numbers differ. They need not look alike.
-
-### Bark and human skin
-
-Bark and skin do the same job. Each is a sheet, made from below, that has to keep covering something that grows. So each can be written as **a stack of layers on a growing core**. These four lines are the whole law, for each layer `j` and each direction:
-
-```text
-stretch    e_j = l / L_j − 1
-renewal    L_j ← (1 − p) L_j + p L_(j−1),   L_0 = l / (1 + e_b)
-balance    d/dx ( Σ h_j w_j E e_j ) = hold(u),   |hold| ≤ hold_max
-breaking   w_j falls once e_j passes e_break
-
-l      present length              L_j   length the layer rests at
-p      share renewed per step      e_b   stretch when laid down
-h_j    thickness                   w_j   1 whole, 0 broken
-E      stiffness                   u     slip over the layer beneath
-hold   grip of the living layer beneath
-```
-
-Thickness and wholeness are renewed in the same way as length, and new material arrives whole. Bark and skin differ only in the settings:
-
-| Setting | Bark | Skin |
-| --- | --- | --- |
-| Layers | 10 | 1 |
-| Renewal | Whole layers move outward in turn, and the oldest is shed | A little at a time, all through, in about a day |
-| Stretch when laid down | 0 | 0.099 along its tension lines, 0.053 across them |
-| Stretch at which it breaks | 0.063 | 0.43 |
-| Growth while a layer lasts | The stem grows 2.5 times wider | Almost none |
-| Result | It has to crack | It stays whole, and always slightly tight |
-
-**One comparison decides which it is:** the stretch a layer is born with, plus the growth during its life, against the stretch at which it breaks. Bark keeps its old layers while the stem outgrows them. Skin replaces itself before growth can catch up.
-
-#### What the bark and skin formula leaves out
-
-- **Folding.** Slack skin folds. The formula has no bending term, so it can say that skin has gone slack but not what shape it then takes. This is the main missing term.
-- **Pressing inward.** A tight sheet on a curved surface presses on what lies under it. Only the skin solver has this.
-- **Narrowing.** Skin gets narrower as it’s pulled longer. Bark is written as if it doesn’t.
-- **Drying, and pull between directions.** The bark solver has both. The shared formula leaves them out.
-- **Healing.** Neither solver has it.
-
-The running code is still two solvers. The eyelid still puckers at its outer corner and opens small holes halfway through a blink. In a place where skin carries weight, the new stretch made the pressure ten times too high, so it is left out there. We suspect a missing layer that holds the skin down.
-
-### Cloth, hair, willows and waterfalls
-
-All four are long, thin things that gravity pulls into shape. For a line of weight `μ g` per metre that moves along itself at speed `v`, one balance covers them:
-
-```text
-d/ds [ (T − μ v²) t + Q n ] + μ g = 0
-
-s      distance along the line
-t, n   directions along and across it
-T      tension
-Q      sideways force from bending, set by the stiffness B
-```
-
-| Material | What moves | What resists | What the balance becomes |
-| --- | --- | --- | --- |
-| Hair, willow, grass, vine | Nothing, once it hangs | Tension and bending | A hanging, bending rod |
-| Cloth | Nothing, once it hangs | Tension and bending, per metre of width | The same, for each strip of cloth |
-| Waterfall | Water, along its own path | Nothing | The path of a thrown stone |
-
-For the three that hang, one length does most of the work: the **bending length**, `(B / weight per metre)^(1/3)`. It is roughly how far the thing can hold itself out before gravity wins. What counts is how many bending lengths long it is.
-
-| Material | Length | Bending length | Ratio | How it behaves |
-| --- | --- | --- | --- | --- |
-| Hair | 30 cm | 4.1 cm | 7.3 | Hangs |
-| Grass blade | 45 cm | 8.2 cm | 5.5 | Arches over |
-| Willow branch, several years old | 6 m | 76 cm | 7.9 | Hangs like hair |
-| Willow shoot, one year old | 1.5 m | 120 cm | 1.3 | Stands |
-| Wool cloth | Any | 1.5 to 1.7 cm | Large in most garments | Drapes |
-
-An upright rod can’t stand at all past a ratio of 1.99.
-
-#### What the hanging formula leaves out
-
-It describes free hanging and falling. Wind, contact between strands, cloth pulled in two directions at once, and spray all need terms of their own. No single program runs all four materials.
 
 ## A new subject
 
@@ -1211,8 +1113,7 @@ Also:
 
 - **The volcanic isle** has too many small valleys and too few large ones, and its slopes are less than half as steep as the real ones.
 - **Japan** has a fifth too much land, and the plain around Tokyo stands too high. The trench lines and the rows of volcanoes are drawn in by hand.
-- **A separate solver that lets a lily evolve** gives it leaves almost three times too wide and flowers that are too small.
-- **Hunters** in the meadow appear and then die out. The pace of evolution is guessed.
+- **Paris** has the Seine 28 % too strong. Half its roofs are mansards by default, because the records couldn’t tell them apart. Thirty-two large buildings have no windows. Traffic, bells and other people are left out, and some of the programs that solved its data aren’t in this repository.
 
 ### Other limits
 
@@ -1225,7 +1126,7 @@ Also:
 | Stored results | A stored result is as good as its key. If something it depends on isn’t in the key, it goes stale and nothing says so |
 | The fast tracer | Brightness is within about 4 % of the exact tracer at the two places compared, but the pool under the big waterfall is about 9 % too bright |
 | Speed | Drawing time on real graphics chips is almost unknown. Some solves pass the 30 s limit |
-| Inputs | Many constants are estimates, above all in the meadows |
+| Inputs | Many constants are estimates |
 | Outside tests | It hasn’t been compared with a digital twin, or tried by anyone else |
 | Choice of cases | We chose the cases and wrote the laws, so they may favour what composes easily |
 
