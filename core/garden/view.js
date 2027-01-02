@@ -5561,7 +5561,7 @@ const PATH={c:33,few:33,w:97,up:20,xc:[],
    // rock right under the brink holds the water until it can clear it
    let off=0;if(own)off=xc;else for(let e=0;e<.75;e+=.05){const n=hgt(e,y);if(n>bed0-.02)off=e+.03}if(!i)this.xc=new Float32Array(c);this.xc[i]=own?xc:9;
    const own_=[-1e5,0,0,0];if(own){const p=at(xc-.1,y),u=(p[0]-X0)*2,v_=(p[1]-Y0)*2,a=Math.floor(u),b=Math.floor(v_);let W=0;const o=[0,0,0,0];for(let m=0;m<4;m++){const e=PART.at.get((b+(m>>1))*GN+a+(m&1));if(e===undefined||!(WAT.d[e*8+6]>.005))continue;const g=(m&1?u-a:1-u+a)*(m>>1?v_-b:1-v_+b)+1e-6;W+=g;o[2]+=g*SHOAL.B[e*2];o[3]+=g*SHOAL.B[e*2+1]}if(W>1e-5){own_[0]=p[0];own_[1]=p[1];own_[2]=o[2]/W;own_[3]=o[3]/W}}
-   const ve=own?YK?q<YOKE.WET?0:clamp(veer(xc-.75,y)+YOKE.of(YOKE.side,y)/q,-1,1):veer(xc-.25,y):0,run=3.5*dc,set=(j,x,z,t,sp,hit,sd)=>{const p=at(x,y+sd);D.set([p[0],p[1],z,t,Math.max(0,z0-z),sp,q,hit,(i/(c-1)-.5)*2.4,v,x-off],(j*c+i)*18);D.set(own_,(j*c+i)*18+11)};
+   const ve=own?YK?q<YOKE.WET?0:clamp((YOKE.LEVEL?0:veer(xc-.75,y))+YOKE.of(YOKE.side,y)/q,-1,1):veer(xc-.25,y):0,run=3.5*dc,set=(j,x,z,t,sp,hit,sd)=>{const p=at(x,y+sd);D.set([p[0],p[1],z,t,Math.max(0,z0-z),sp,q,hit,(i/(c-1)-.5)*2.4,v,x-off],(j*c+i)*18);D.set(own_,(j*c+i)*18+11)};
    const came=YK?YOKE.way(y,Array.from({length:up},(_,m)=>Math.max(1.3,off+.4)*(m+1)/up)):null;if(came){/* strands with no water between them came the same way */if(last_)came.forEach((o,m)=>o[0]=Math.max(o[0],last_[m]+1e-4));last_=came.map(o=>o[0])}for(let j=0;j<up;j++){const x=own?off-Math.max(1.3,off+.4)*(1-j/up):off-(1.3+off)*(1-j/up),s0_=came?came[up-1-j][0]-y:ve*(x-off),lev_=own?surf(Math.min(x,off-.25),y+s0_,bed0)??z0:lev,z_l=0;let z=x>off-run?z0+(lev_-z0)*(1-Math.pow(clamp((x-off)/run+1,0,1),3)):lev_;if(own){const s_=y+s0_;z=Math.max(z,Math.max(hgt(x,s_),hgt(x,s_-dy*.5),hgt(x,s_+dy*.5))+.715*dc)}set(j,x,z,(x-off)/v,v*(x<off-run?.7:.7+.3*((x-off)/run+1)),0,s0_);if(came)D[(j*c+i)*18+6]=came[up-1-j][1]}
    // then it falls; where it meets rock it keeps only the speed along the rock, and leaves again when the rock drops away
    const S=[],top=x_=>Math.max(hgt(x_,y+sd+side_),hgt(x_,y+sd+side_-dy*.5),hgt(x_,y+sd+side_+dy*.5));let side_=0,sd=0,took=0,w_=ve*v,struck=0,free=0,x=off,z=z0,u=v,s=-.244*v*(own?Math.min(1,G*z0_(q,v)/(v*v)):1),t=0,hit=0,on=0;const T=.01;for(let n=0;n<600;n++){S.push([x,z,free+t,Math.hypot(u,s),hit,sd]);if(z<foot-.1)break;s-=G*T;sd+=w_*T;
@@ -8050,7 +8050,7 @@ async function bytes(url){const r=await got(url+'.png').catch(()=>null);if(!r||!
  return o.buffer.slice(0,len)}
 const erf_=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x<0?-y:y};
 // The lip of a big fall as a yoke: the rock decides, and river and fall read the same seam. build/patch1001.py has the reasons and the sources
-const YOKE={on:0,C:1.705,dy:.1,SOFT:.6,CRACK:.1,RUN:3.5,
+const YOKE={on:0,LEVEL:1,C:1.705,dy:.1,SOFT:.6,CRACK:.1,RUN:3.5,
  // the lake's height over the level lip when Q goes over ground that stands z (m, up) over it
  lake(Q,z,w){const{C,dy}=this;let E=this.E0??.2;for(let t=0;t<12;t++){let s=0,g=0;for(let i=0;i<z.length;i++){const h=E-z[i];if(h>0){const r=Math.sqrt(h);s+=w[i]*h*r;g+=1.5*w[i]*r}}const e=(C*dy*s-Q)/Math.max(C*dy*g,1e-6);E-=clamp(e,-.3,.3);if(Math.abs(e)<1e-5)break}return this.E0=E},
  // water cannot turn within less than its own depth: a mode k fades as exp(-k h), which is this kernel
@@ -8061,7 +8061,8 @@ const YOKE={on:0,C:1.705,dy:.1,SOFT:.6,CRACK:.1,RUN:3.5,
    P=c.map((u,i)=>c.map((_,j)=>j===i?0:J/Math.PI*Math.abs(1/(x[j]-u)-1/(x[j+1]-u)))),q0=full/(N*dy);this.E0=(q0/C)**(2/3);let falls=0;
   for(let m=0;m<3000;m++){const E=this.lake(full,z,one),draw=P.map((a,i)=>1+.34*Math.tanh(a.reduce((g,v,j)=>g+v*(k[i]-k[j]),0)/.34)),f=this.even(z.map((v,i)=>C*Math.max(0,E-v)**1.5*draw[of[i]]),E*2/3),v=f.map((q,i)=>W[i]*q*q),t=.02/Math.max(...v);for(let i=0;i<N;i++)z[i]-=v[i]*t;
    let go=-1,low=-J/2;for(let i=0;i<N;i++)if(z[i]<low){low=z[i];go=of[i]}if(go<0)continue;if(k[go]+1-Math.min(...k.map((v,j)=>j===go?v+1:v))>2)break;k[go]++;falls++;for(let i=0;i<N;i++)if(of[i]===go)z[i]=0}
-  const lo=Math.min(...k);this.y=y;this.W_=one;this.falls=falls;this.full=full;this.back=this.RUN*Math.cbrt(q0*q0/9.81);
+  // LEVEL 1: a dam's crest. The blocks that fell stay gone, and what is left is brought to one level, so that the lake runs over all of it alike. 0: the cracks keep their cuts, and the water gathers in them
+  if(this.LEVEL)z.fill(0);const lo=Math.min(...k);this.y=y;this.W_=one;this.falls=falls;this.full=full;this.back=this.RUN*Math.cbrt(q0*q0/9.81);
   // the height is free (a river wears its whole lip down together): the level edge lies where the river's own solve wants it, in the middle of what its lake, 3 m before the lip, asks for over its flows
   const want=SOLVED.q.slice(0,5).map(Q=>{Q=Math.min(Q,full);SOLVED.at(Q);const a=[];for(let t=x[0]+2;t<x[b]-2;t+=.5){const e=this.cell(-3,t);if(e!==undefined)a.push(SOLVED.level(e)+(SOLVED.speed(e,0)**2+SOLVED.speed(e,1)**2)/19.62)}a.sort((p,q)=>p-q);return a[a.length>>1]-this.lake(Q,z,one)});
   this.top=(Math.min(...want)+Math.max(...want))/2;this.off=want.map(v=>this.top-v);this.z=z;this.key='';this.on=1;return k.map(v=>v-lo)},
@@ -8071,7 +8072,7 @@ const YOKE={on:0,C:1.705,dy:.1,SOFT:.6,CRACK:.1,RUN:3.5,
  rock(y,back,old){const w=clamp(1-back/this.back,0,1);return old+(this.top+this.of(this.z,y)-old)*w},
  // THE SEAM. For a flow Q: q (m2/s), v (m/s) and side (m2/s, across) at each place along the lip. wide: the river's own share, evened over what its half-metre ground cannot tell
  solve(Q){const key=Q.toFixed(5);if(key===this.key)return this;this.key=key;const{y,dy,C}=this,n=y.length;SOLVED.at(Q);const g=Math.round(6/dy),G=Array.from({length:2*g+1},(_,i)=>Math.exp(-.5*((i-g)*dy/2)**2)),smooth=a=>Float64Array.from(a,(_,i)=>{let s=0,w=0;for(let j=-g;j<=g;j++){const e=i+j;if(e<0||e>=n)continue;s+=G[j+g]*a[e];w+=G[j+g]}return s/w}),
-   raw=Float64Array.from(y,v=>SOLVED.over(v)[0]),wide=smooth(raw),E=this.lake(Q,this.z,this.W_),w0=this.even(this.z.map(v=>C*Math.max(0,E-v)**1.5),Math.max(.05,E*2/3)),wm=smooth(w0),q=w0.map((v,i)=>wm[i]>1e-9?wide[i]*v/wm[i]:0);
+   raw=Float64Array.from(y,v=>SOLVED.over(v)[0]),wide=smooth(raw),E=this.lake(Q,this.z,this.W_),w0=this.even(this.z.map(v=>C*Math.max(0,E-v)**1.5),Math.max(.05,E*2/3)),wm=smooth(w0),lev=this.LEVEL&&Q>1.02*this.WET*n*dy,q=w0.map((v,i)=>lev?v:wm[i]>1e-9?wide[i]*v/wm[i]:0);/* over a level lip one lake pours alike everywhere. With too little to cover it all, the water keeps to where the river brings most */
   let s=0,t=0;for(let i=0;i<n;i++){s+=q[i]*dy;t+=wide[i]*dy}for(let i=0;i<n;i++){q[i]*=Q/Math.max(s,1e-9);wide[i]*=Q/Math.max(t,1e-9)}
   this.E=E;this.q=q;this.wide=wide;this.more=q.map((v,i)=>v-wide[i]);this.v=q.map(v=>Math.max(.2,Math.cbrt(9.81*v)));this.psi=null;this.side=q.map((_,i)=>this.lead(y[i],0)[1]);return this},
  // the river's change of flow x metres before the lip: along it and across (no source, no swirl)
